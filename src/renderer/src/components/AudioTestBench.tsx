@@ -2,31 +2,35 @@ import { useCallback, useEffect, useState } from 'react'
 import { QUICK_FADE_SECONDS } from '../audio/AudioEngine'
 import { listOutputDevices, watchOutputDevices, type OutputDevice } from '../audio/outputDevices'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
+import type { Track } from '../../../shared/session'
 
 /**
- * Temporary screen to exercise the audio engine with real files and a real sound card.
- * It will be replaced by the Edit/Show screens once sessions exist.
+ * Temporary screen to exercise the audio engine with the session's tracks and a real sound card.
+ * It will be replaced by the Edit/Show screens once the PDF viewer and cues exist.
  */
-
-interface BenchTrack {
-  id: string
-  name: string
-  file: File
-}
 
 const CUE_FADE_SECONDS = 2.5
 
-export function AudioTestBench(): React.JSX.Element {
-  const [tracks, setTracks] = useState<BenchTrack[]>([])
+export function AudioTestBench({
+  tracks,
+  onAddTracks
+}: {
+  tracks: Track[]
+  onAddTracks(): void
+}): React.JSX.Element {
   const { engine, snapshot } = useAudioEngine()
 
-  // The bench owns the track files; the engine asks for bytes by id.
+  // The engine asks for bytes by track id; they come from the session's media folder.
   useEffect(() => {
     const files = new Map(tracks.map((t) => [t.id, t.file]))
     engine.setTrackLoader(async (trackId) => {
       const file = files.get(trackId)
       if (!file) throw new Error(`Unknown track ${trackId}`)
-      return file.arrayBuffer()
+      const bytes = await window.api.readMedia(file)
+      return bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength
+      ) as ArrayBuffer
     })
   }, [engine, tracks])
   const position = usePlaybackPosition(engine)
@@ -77,12 +81,6 @@ export function AudioTestBench(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [go, togglePause, engine])
 
-  const addFiles = (files: FileList | null): void => {
-    if (!files) return
-    const added = [...files].map((file) => ({ id: crypto.randomUUID(), name: file.name, file }))
-    setTracks((prev) => [...prev, ...added])
-  }
-
   const shownPosition = scrub ?? position
 
   return (
@@ -90,19 +88,7 @@ export function AudioTestBench(): React.JSX.Element {
       <section className="bench-tracks">
         <div className="bench-row">
           <h2>Tracks</h2>
-          <label className="button">
-            Add audio…
-            <input
-              type="file"
-              accept="audio/mpeg,audio/wav,.mp3,.wav"
-              multiple
-              hidden
-              onChange={(e) => {
-                addFiles(e.target.files)
-                e.target.value = ''
-              }}
-            />
-          </label>
+          <button onClick={onAddTracks}>Add audio…</button>
         </div>
         {tracks.length === 0 && <p className="muted">Add one or more MP3 files to test.</p>}
         <ol className="track-list">
@@ -116,7 +102,7 @@ export function AudioTestBench(): React.JSX.Element {
               onClick={() => setNextIndex(i)}
             >
               <span className="track-number">{i + 1}</span>
-              {track.name}
+              {track.originalName}
             </li>
           ))}
         </ol>
@@ -129,7 +115,9 @@ export function AudioTestBench(): React.JSX.Element {
         {snapshot?.error && <div className="alert">{snapshot.error}</div>}
 
         <div className="now-playing">
-          <span className="muted">{status === 'stopped' ? 'Stopped' : (current?.name ?? '')}</span>
+          <span className="muted">
+            {status === 'stopped' ? 'Stopped' : (current?.originalName ?? '')}
+          </span>
           <span className="remaining">-{formatTime(duration - shownPosition)}</span>
           <span className="muted">
             {formatTime(shownPosition)} / {formatTime(duration)}
@@ -158,7 +146,7 @@ export function AudioTestBench(): React.JSX.Element {
 
         <div className="bench-row">
           <button className="go" onClick={go} disabled={!next}>
-            GO{next ? ` · ${next.name}` : ''}
+            GO{next ? ` · ${next.originalName}` : ''}
           </button>
         </div>
         <div className="bench-row">

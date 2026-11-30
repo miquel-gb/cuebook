@@ -1,0 +1,64 @@
+import type { PdfRef, Session, SessionProblem, SessionState, Track } from './session'
+
+/** IPC results carry errors as data so the UI gets a clean message, not an Electron stack. */
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+export interface OpenedSession {
+  dir: string
+  session: Session
+  state: SessionState
+  problems: SessionProblem[]
+}
+
+export interface RecentSession {
+  dir: string
+  name: string
+  /** ISO date. */
+  openedAt: string
+}
+
+/**
+ * What the preload script exposes as `window.api`. All file access happens in the main process;
+ * the renderer only names files relative to the open session.
+ * Methods that show a dialog resolve to `null` when the user cancels.
+ */
+export interface CueScriptApi {
+  listRecent(): Promise<RecentSession[]>
+  forgetRecent(dir: string): Promise<void>
+
+  newSession(name: string): Promise<Result<OpenedSession | null>>
+  /** Without `dir`, asks for a session folder. */
+  openSession(dir?: string): Promise<Result<OpenedSession | null>>
+  closeSession(): Promise<void>
+  duplicateSession(newName: string): Promise<Result<OpenedSession | null>>
+  exportSession(): Promise<Result<string | null>>
+  importArchive(): Promise<Result<OpenedSession | null>>
+
+  saveSession(session: Session): Promise<Result<void>>
+  saveState(state: SessionState): Promise<Result<void>>
+
+  importTracks(): Promise<Result<Track[]>>
+  importPdf(): Promise<Result<PdfRef | null>>
+  readMedia(file: string): Promise<Uint8Array>
+
+  /** Main asks the UI to write pending changes before the window closes. */
+  onFlushRequest(handler: () => Promise<void>): () => void
+}
+
+export const IPC = {
+  listRecent: 'library:list-recent',
+  forgetRecent: 'library:forget-recent',
+  newSession: 'session:new',
+  openSession: 'session:open',
+  closeSession: 'session:close',
+  duplicateSession: 'session:duplicate',
+  exportSession: 'session:export',
+  importArchive: 'session:import-archive',
+  saveSession: 'session:save',
+  saveState: 'session:save-state',
+  importTracks: 'media:import-tracks',
+  importPdf: 'media:import-pdf',
+  readMedia: 'media:read',
+  flushRequest: 'app:flush-request',
+  flushDone: 'app:flush-done'
+} as const

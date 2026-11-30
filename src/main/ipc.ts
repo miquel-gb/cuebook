@@ -1,0 +1,216 @@
+import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { join } from 'node:path'
+import { z } from 'zod'
+import { IPC, type OpenedSession, type Result } from '../shared/api'
+import {
+  ARCHIVE_EXTENSION,
+  StateSchema,
+  type Session,
+  type SessionState,
+  type Track
+} from '../shared/session'
+import { exportArchive, importArchive } from './session/archive'
+import { SessionLibrary } from './session/library'
+import {
+  AUDIO_EXTENSIONS,
+  createSession,
+  duplicateSession,
+  importPdf,
+  importTrack,
+  openSession,
+  pruneUnusedMedia,
+  readMedia,
+  saveSession,
+  saveState
+} from './session/store'
+
+/** Folder of the session currently open. The renderer never sends absolute paths for media. */
+let currentDir: string | null = null
+
+const library = (): SessionLibrary =>
+  new SessionLibrary(join(app.getPath('userData'), 'library.json'))
+const defaultParentDir = (): string => join(app.getPath('documents'), 'MyShows')
+
+export function registerIpc(): void {
+  ipcMain.handle(IPC.listRecent, () => library().listRecent())
+  ipcMain.handle(IPC.forgetRecent, (_e, dir: string) => library().forget(dir))
+
+  ipcMain.handle(IPC.newSession, (e, name: string) =>
+    attempt(async () => {
+      const parent = await chooseFolder(e, 'Choose where to create the session')
+      if (!parent) return null
+      await library().setLastParentDir(parent)
+      return activate(e, await createSession(parent, name))
+    })
+  )
+
+  ipcMain.handle(IPC.openSession, (e, dir?: string) =>
+    attempt(async () => {
+      const target = dir ?? (await chooseFolder(e, 'Open a session folder'))
+      if (!target) return null
+      return activate(e, await openSession(target))
+    })
+  )
+
+  ipcMain.handle(IPC.closeSession, (e) => {
+    if (currentDir) void pruneUnusedMedia(currentDir).catch(() => undefined)
+    currentDir = null
+    windowOf(e)?.setTitle('Cue Script')
+  })
+
+  ipcMain.handle(IPC.duplicateSession, (e, newName: string) =>
+    attempt(async () => activate(e, await duplicateSession(requireSession(), newName)))
+  )
+
+  ipcMain.handle(IPC.exportSession, (e) =>
+    attempt(async () => {
+      const dir = requireSession()
+      const window = windowOf(e)
+      const options = {
+        title: 'Export session',
+        defaultPath: join(
+          app.getPath('documents'),
+          `${dir.split(/[\\/]/).pop()}.${ARCHIVE_EXTENSION}`
+        ),
+        filters: [{ name: 'Cue Script session', extensions: [ARCHIVE_EXTENSION] }]
+      }
+      const { canceled, filePath } = window
+        ? await dialog.showSaveDialog(window, options)
+        : await dialog.showSaveDialog(options)
+      if (canceled || !filePath) return null
+      await exportArchive(dir, filePath)
+      return filePath
+    })
+  )
+
+  ipcMain.handle(IPC.importArchive, (e) =>
+    attempt(async () => {
+      const [archive] = await chooseFiles(e, 'Import session', [
+        { name: 'Cue Script session', extensions: [ARCHIVE_EXTENSION] }
+      ])
+      if (!archive) return null
+      const parent = await chooseFolder(e, 'Choose where to put the imported session')
+      if (!parent) return null
+      await library().setLastParentDir(parent)
+      return activate(e, await importArchive(archive, parent))
+    })
+  )
+
+  ipcMain.handle(IPC.saveSession, (_e, session: Session) =>
+    attempt(() => saveSession(requireSession(), session))
+  )
+
+  ipcMain.handle(IPC.saveState, (_e, state: SessionState) =>
+    attempt(() => saveState(requireSession(), StateSchema.parse(state)))
+  )
+
+  ipcMain.handle(IPC.importTracks, (e) =>
+    attempt(async () => {
+      const dir = requireSession()
+      const files = await chooseFiles(
+        e,
+        'Add audio',
+        [{ name: 'Audio', extensions: AUDIO_EXTENSIONS.map((x) => x.slice(1)) }],
+        true
+      )
+      const tracks: Track[] = []
+      for (const file of files) tracks.push(await importTrack(dir, file))
+      return tracks
+    })
+  )
+
+  ipcMain.handle(IPC.importPdf, (e) =>
+    attempt(async () => {
+      const dir = requireSession()
+      const [file] = await chooseFiles(e, 'Choose the script PDF', [
+        { name: 'PDF', extensions: ['pdf'] }
+      ])
+      return file ? importPdf(dir, file) : null
+    })
+  )
+
+  ipcMain.handle(IPC.readMedia, async (_e, file: string) => readMedia(requireSession(), file))
+}
+
+/**
+ * Before the window closes, give the renderer a moment to write pending changes.
+ * Closes anyway after a timeout so a stuck renderer cannot keep the app open.
+ */
+export function flushBeforeClose(window: BrowserWindow): void {
+  let flushed = false
+  window.on('close', (event) => {
+    if (flushed || !currentDir) return
+    event.preventDefault()
+    const finish = (): void => {
+      if (flushed) return
+      flushed = true
+      ipcMain.removeListener(IPC.flushDone, onDone)
+      window.close()
+    }
+    const onDone = (e: Electron.IpcMainEvent): void => {
+      if (e.sender === window.webContents) finish()
+    }
+    ipcMain.on(IPC.flushDone, onDone)
+    window.webContents.send(IPC.flushRequest)
+    setTimeout(finish, 2000)
+  })
+}
+
+async function activate(e: IpcMainInvokeEvent, opened: OpenedSession): Promise<OpenedSession> {
+  if (currentDir && currentDir !== opened.dir)
+    void pruneUnusedMedia(currentDir).catch(() => undefined)
+  currentDir = opened.dir
+  await library().addRecent(opened.dir, opened.session.name)
+  windowOf(e)?.setTitle(`${opened.session.name} — Cue Script`)
+  return opened
+}
+
+function requireSession(): string {
+  if (!currentDir) throw new Error('No session is open')
+  return currentDir
+}
+
+async function attempt<T>(action: () => Promise<T>): Promise<Result<T>> {
+  try {
+    return { ok: true, value: await action() }
+  } catch (err) {
+    if (err instanceof z.ZodError)
+      return { ok: false, error: `Invalid data:\n${z.prettifyError(err)}` }
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+function windowOf(e: IpcMainInvokeEvent): BrowserWindow | null {
+  return BrowserWindow.fromWebContents(e.sender)
+}
+
+async function chooseFolder(e: IpcMainInvokeEvent, title: string): Promise<string | null> {
+  const window = windowOf(e)
+  const options: Electron.OpenDialogOptions = {
+    title,
+    defaultPath: (await library().lastParentDir()) ?? defaultParentDir(),
+    properties: ['openDirectory', 'createDirectory']
+  }
+  const { canceled, filePaths } = window
+    ? await dialog.showOpenDialog(window, options)
+    : await dialog.showOpenDialog(options)
+  return canceled ? null : (filePaths[0] ?? null)
+}
+
+async function chooseFiles(
+  e: IpcMainInvokeEvent,
+  title: string,
+  filters: Electron.FileFilter[],
+  multiple = false
+): Promise<string[]> {
+  const window = windowOf(e)
+  const options: Electron.OpenDialogOptions = {
+    title,
+    filters,
+    properties: multiple ? ['openFile', 'multiSelections'] : ['openFile']
+  }
+  const { canceled, filePaths } = window
+    ? await dialog.showOpenDialog(window, options)
+    : await dialog.showOpenDialog(options)
+  return canceled ? [] : filePaths
+}

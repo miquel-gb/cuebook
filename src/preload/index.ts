@@ -1,22 +1,33 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+import { contextBridge, ipcRenderer } from 'electron'
+import { IPC, type CueScriptApi } from '../shared/api'
 
-// Custom APIs for renderer
-const api = {}
+const api: CueScriptApi = {
+  listRecent: () => ipcRenderer.invoke(IPC.listRecent),
+  forgetRecent: (dir) => ipcRenderer.invoke(IPC.forgetRecent, dir),
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
+  newSession: (name) => ipcRenderer.invoke(IPC.newSession, name),
+  openSession: (dir) => ipcRenderer.invoke(IPC.openSession, dir),
+  closeSession: () => ipcRenderer.invoke(IPC.closeSession),
+  duplicateSession: (newName) => ipcRenderer.invoke(IPC.duplicateSession, newName),
+  exportSession: () => ipcRenderer.invoke(IPC.exportSession),
+  importArchive: () => ipcRenderer.invoke(IPC.importArchive),
+
+  saveSession: (session) => ipcRenderer.invoke(IPC.saveSession, session),
+  saveState: (state) => ipcRenderer.invoke(IPC.saveState, state),
+
+  importTracks: () => ipcRenderer.invoke(IPC.importTracks),
+  importPdf: () => ipcRenderer.invoke(IPC.importPdf),
+  readMedia: (file) => ipcRenderer.invoke(IPC.readMedia, file),
+
+  onFlushRequest: (handler) => {
+    const listener = (): void => {
+      handler()
+        .catch(() => undefined)
+        .finally(() => ipcRenderer.send(IPC.flushDone))
+    }
+    ipcRenderer.on(IPC.flushRequest, listener)
+    return () => ipcRenderer.removeListener(IPC.flushRequest, listener)
   }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
 }
+
+contextBridge.exposeInMainWorld('api', api)

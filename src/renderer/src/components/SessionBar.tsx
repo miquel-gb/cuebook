@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import type { SessionProblem } from '../../../shared/session'
+import type { SaveStatus, SessionController } from '../session/useSession'
+import { NameForm } from './NameForm'
+
+const STATUS_TEXT: Record<SaveStatus, string> = {
+  saved: 'Saved',
+  unsaved: 'Unsaved changes',
+  saving: 'Saving…',
+  error: 'Save failed'
+}
+
+/** Top bar while a session is open: name, save status and session actions. */
+export function SessionBar({ controller }: { controller: SessionController }): React.JSX.Element {
+  const [duplicating, setDuplicating] = useState(false)
+  const [exported, setExported] = useState<string | null>(null)
+  const opened = controller.opened!
+
+  const exportSession = async (): Promise<void> => {
+    await controller.flush()
+    const result = await window.api.exportSession()
+    if (result.ok) setExported(result.value)
+    else controller.reportError(`Could not export: ${result.error}`)
+  }
+
+  return (
+    <>
+      <header className="topbar">
+        <strong>{opened.session.name}</strong>
+        <span className={`save-status is-${controller.saveStatus}`}>
+          {STATUS_TEXT[controller.saveStatus]}
+        </span>
+        <div className="topbar-actions">
+          {duplicating ? (
+            <NameForm
+              label="Name of the copy"
+              submitLabel="Duplicate"
+              initialValue={`${opened.session.name} (copy)`}
+              autoFocus
+              onCancel={() => setDuplicating(false)}
+              onSubmit={(name) => {
+                setDuplicating(false)
+                void controller.run(() => window.api.duplicateSession(name))
+              }}
+            />
+          ) : (
+            <button onClick={() => setDuplicating(true)}>Duplicate…</button>
+          )}
+          <button onClick={() => void exportSession()}>Export…</button>
+          <button onClick={() => void controller.close()}>Sessions</button>
+        </div>
+      </header>
+      {exported && (
+        <div className="notice">
+          Exported to {exported}
+          <button className="icon" aria-label="Dismiss" onClick={() => setExported(null)}>
+            ×
+          </button>
+        </div>
+      )}
+      <ProblemList problems={opened.problems} />
+    </>
+  )
+}
+
+function ProblemList({ problems }: { problems: SessionProblem[] }): React.JSX.Element | null {
+  const [dismissed, setDismissed] = useState(false)
+  if (problems.length === 0 || dismissed) return null
+  return (
+    <div className="alert problems">
+      <ul>
+        {problems.map((p, i) => (
+          <li key={i}>{describeProblem(p)}</li>
+        ))}
+      </ul>
+      <button className="icon" aria-label="Dismiss" onClick={() => setDismissed(true)}>
+        ×
+      </button>
+    </div>
+  )
+}
+
+function describeProblem(problem: SessionProblem): string {
+  switch (problem.kind) {
+    case 'missing-file':
+      return `Missing file: ${problem.originalName} (${problem.file})`
+    case 'file-changed':
+      return `File changed since it was imported: ${problem.originalName}`
+    case 'cloud-folder':
+      return 'This session is in a cloud-synced folder. Move it to a local folder before a show.'
+    case 'restored-from-backup':
+      return `session.json was damaged and has been restored from backup ${problem.backup}.`
+  }
+}
