@@ -1,0 +1,107 @@
+# Cue Script: guía de uso
+
+Cue Script lanza las pistas de un musical siguiendo el libreto en PDF: cada canción es un *cue* anclado en la página donde entra. El espectáculo se prepara en modo **Edit** y se lanza en modo **Show**, con el botón GO.
+
+Los textos de la app están en inglés; aquí aparecen tal cual, en negrita.
+
+## 1. Sesiones
+
+Una sesión es una carpeta con el libreto, el audio y los cues de un espectáculo. Al abrir la app aparece la pantalla **Sessions**.
+
+![Pantalla Sessions con el campo para el nombre, los botones Open folder e Import archive, y la lista Recent](images/sessions.png)
+
+- **Crear**: escribe el nombre y pulsa **Create…**; elige dónde guardarla (por defecto `Documentos\MyShows`).
+- **Abrir**: un clic en **Recent**, o **Open folder…** para otra carpeta.
+- **Importar**: **Import archive…** abre un `.cueshow` exportado en otro equipo.
+
+Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cueshow` con todo) y **Sessions** (volver aquí).
+
+No hay botón de guardar: cada cambio se guarda solo y el estado se ve junto al nombre (**Saved**). La app copia el audio y el PDF dentro de la sesión y guarda hasta 20 copias de seguridad.
+
+## 2. Preparar el espectáculo (Edit)
+
+En Edit hay herramientas a la izquierda, el libreto en el centro, la lista de cues a la derecha y la preescucha abajo.
+
+![Modo Edit con las herramientas, el libreto con el cue 1 anclado, la lista de cues con sus propiedades y la forma de onda](images/edit-overview.png)
+
+1. **Libreto**: pulsa **Script…** (abajo a la izquierda) y elige el PDF.
+2. **Audio**: pulsa **Add audio…** y elige los MP3 o WAV.
+3. **Cues**: elige **+ Cue** y haz clic en el libreto donde entra cada canción. Aparece un círculo numerado. **Esc** termina.
+
+Cada cue nuevo toma la primera pista sin usar y se ordena según su posición en el libreto. Un clic en la lista lleva al cue en el PDF, y un clic en un círculo lo selecciona en la lista.
+
+Para corregir: **Move on script** recoloca el cue en el libreto, las flechas ↑ ↓ cambian el orden a mano y **Delete** lo borra.
+
+También puedes anotar el libreto: **Note** añade una nota con un clic y **Highlight** resalta texto arrastrando. Ambas se ven en Show. La pestaña **Tracks** lista el audio y permite borrarlo con **Delete…**.
+
+## 3. Ajustar cues y vamps
+
+Al seleccionar un cue, sus propiedades aparecen a la derecha y su forma de onda abajo.
+
+![Cue 3 con el vamp activado: propiedades a la derecha y la zona Loop en verde sobre la forma de onda](images/edit-cue-vamp.png)
+
+| Campo | Uso |
+| --- | --- |
+| **Number**, **Name** | Identifican el cue en la lista y en el botón GO |
+| **Track** | Pista que suena; una pista puede usarse en varios cues |
+| **Start** | Segundo desde el que empieza |
+| **Volume** | Volumen, de 0 a 100 % |
+| **Fade out** | Segundos de fundido al pulsar Fade o al entrar el cue siguiente |
+| **Note** | Aviso que se ve bajo GO en la función |
+
+**Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV.
+
+**Preescucha.** **Preview** o **Espacio** reproduce el cue con sus ajustes; **Espacio** otra vez pausa y **Esc** para. Un clic en la onda reproduce desde ese punto, el marcador **Start** se arrastra para cambiar el inicio y **Zoom** amplía la onda.
+
+## 4. La función (Show)
+
+Pulsa **Show** en la barra superior. En este modo no se puede editar nada.
+
+**Comprobación previa.** Antes de empezar, **Pre-show check** revisa que no falten archivos ni pistas, que la salida de audio esté conectada y que los primeros cues carguen. Pulsa **Start show**; si hay errores, puedes volver con **Back to Edit** o seguir con **Start anyway**. Hasta entonces GO no hace nada.
+
+![Comprobación previa con el mensaje Everything is ready](images/show-preflight.png)
+
+**Lanzar cues.** El botón GO, en ámbar, muestra el cue preparado y su nota. Al pulsar GO, ese cue suena (en verde en la lista) y el siguiente queda preparado sin lanzarse; el libreto se desplaza hasta él. Abajo se ven la forma de onda y el tiempo restante en grande.
+
+![Show con el cue 1 sonando y el cue 2 preparado en el botón GO](images/show-playing.png)
+
+| Tecla | Acción |
+| --- | --- |
+| Espacio | GO |
+| P | Pausa / reanudar |
+| L | Soltar el vamp |
+| F | Fundido con el tiempo del cue |
+| Esc | Fundido rápido y parar |
+| ↑ / ↓ | Cambiar el cue preparado |
+
+Protecciones:
+
+- Un segundo GO en menos de 0,6 s se ignora, para que un rebote del pedal no lance dos cues.
+- Hacer clic en un cue o en un círculo del libreto solo lo prepara; nunca lo reproduce.
+- La forma de onda solo permite saltar a otro punto en pausa.
+- La pantalla no se apaga y la app funciona sin internet.
+
+Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
+
+## 5. Salida de audio e incidencias
+
+**Salida de audio.** Se elige en el desplegable (abajo a la derecha en Edit, arriba a la derecha en Show) y la app la recuerda en este ordenador. Si la tarjeta se desconecta aparece un aviso en rojo, y al volver a enchufarla la app la usa de nuevo sola. En otro ordenador hay que elegirla una vez.
+
+| Si… | Haz esto |
+| --- | --- |
+| La app se cierra de golpe | Reabre la sesión desde **Recent**: vuelve al mismo cue y página, en pausa y sin lanzar nada |
+| Lanzas un cue por error | **Esc** lo funde; con **↑** preparas el correcto |
+| Falta un audio o ha cambiado | Vuelve a importarlo en **Tracks** y asigna los cues afectados |
+| La sesión está en OneDrive o Dropbox | Muévela a una carpeta local antes de la función |
+| Aparece **Save failed** | No cierres la app; revisa el espacio en disco o los permisos de la carpeta |
+| La sesión se ha dañado | La app la recupera sola desde la última copia de seguridad |
+
+## Checklist antes de la función
+
+- [ ] La sesión está en una carpeta local
+- [ ] La tarjeta de sonido está conectada y elegida
+- [ ] Cada cue se ha escuchado con su volumen y fundido
+- [ ] Los vamps se han probado soltándolos con **L**
+- [ ] El pedal lanza un solo GO por pulsación
+- [ ] **Pre-show check** sale sin errores
+- [ ] El primer cue aparece en el botón GO
