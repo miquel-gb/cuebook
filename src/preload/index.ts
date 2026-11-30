@@ -18,6 +18,8 @@ const api: CueScriptApi = {
   importTracks: () => ipcRenderer.invoke(IPC.importTracks),
   importPdf: () => ipcRenderer.invoke(IPC.importPdf),
   readMedia: (file) => ipcRenderer.invoke(IPC.readMedia, file),
+  checkMedia: () => ipcRenderer.invoke(IPC.checkMedia),
+  setShowMode: (on) => ipcRenderer.invoke(IPC.setShowMode, on),
 
   onFlushRequest: (handler) => {
     const listener = (): void => {

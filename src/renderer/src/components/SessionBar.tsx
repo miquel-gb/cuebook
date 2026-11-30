@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SessionProblem } from '../../../shared/session'
 import type { SaveStatus, SessionController } from '../session/useSession'
 import { NameForm } from './NameForm'
+import { OutputSelect } from './OutputSelect'
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
   saved: 'Saved',
@@ -30,24 +31,31 @@ export function SessionBar({ controller }: { controller: SessionController }): R
         <span className={`save-status is-${controller.saveStatus}`}>
           {STATUS_TEXT[controller.saveStatus]}
         </span>
+        <div className="mode-switch" role="group" aria-label="Mode">
+          {(['edit', 'show'] as const).map((mode) => (
+            <button
+              key={mode}
+              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              className={opened.state.mode === mode ? 'is-active' : ''}
+              aria-pressed={opened.state.mode === mode}
+              onClick={() => controller.updateState((s) => ({ ...s, mode }))}
+            >
+              {mode === 'edit' ? 'Edit' : 'Show'}
+            </button>
+          ))}
+        </div>
         <div className="topbar-actions">
-          {duplicating ? (
-            <NameForm
-              label="Name of the copy"
-              submitLabel="Duplicate"
-              initialValue={`${opened.session.name} (copy)`}
-              autoFocus
-              onCancel={() => setDuplicating(false)}
-              onSubmit={(name) => {
-                setDuplicating(false)
-                void controller.run(() => window.api.duplicateSession(name))
-              }}
-            />
+          {opened.state.mode === 'show' ? (
+            <OutputSelect />
           ) : (
-            <button onClick={() => setDuplicating(true)}>Duplicate…</button>
+            <EditActions
+              controller={controller}
+              duplicating={duplicating}
+              setDuplicating={setDuplicating}
+              onExport={() => void exportSession()}
+            />
           )}
-          <button onClick={() => void exportSession()}>Export…</button>
-          <button onClick={() => void controller.close()}>Sessions</button>
         </div>
       </header>
       {exported && (
@@ -59,6 +67,37 @@ export function SessionBar({ controller }: { controller: SessionController }): R
         </div>
       )}
       <ProblemList problems={opened.problems} />
+    </>
+  )
+}
+
+function EditActions(props: {
+  controller: SessionController
+  duplicating: boolean
+  setDuplicating(on: boolean): void
+  onExport(): void
+}): React.JSX.Element {
+  const { controller, duplicating, setDuplicating } = props
+  const opened = controller.opened!
+  return (
+    <>
+      {duplicating ? (
+        <NameForm
+          label="Name of the copy"
+          submitLabel="Duplicate"
+          initialValue={`${opened.session.name} (copy)`}
+          autoFocus
+          onCancel={() => setDuplicating(false)}
+          onSubmit={(name) => {
+            setDuplicating(false)
+            void controller.run(() => window.api.duplicateSession(name))
+          }}
+        />
+      ) : (
+        <button onClick={() => setDuplicating(true)}>Duplicate…</button>
+      )}
+      <button onClick={props.onExport}>Export…</button>
+      <button onClick={() => void controller.close()}>Sessions</button>
     </>
   )
 }

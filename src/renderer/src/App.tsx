@@ -1,6 +1,7 @@
 import { EditScreen } from './components/EditScreen'
 import { SessionBar } from './components/SessionBar'
 import { SessionsScreen } from './components/SessionsScreen'
+import { ShowScreen } from './components/ShowScreen'
 import { useSession } from './session/useSession'
 
 function App(): React.JSX.Element {
@@ -25,8 +26,12 @@ function App(): React.JSX.Element {
       )}
       <main className="content">
         {controller.opened ? (
-          // Remount per session so selection and view state never leak between sessions.
-          <EditScreen key={controller.opened.dir} controller={controller} />
+          // Remount per session and mode so view state never leaks between them.
+          controller.opened.state.mode === 'show' ? (
+            <ShowScreen key={`${controller.opened.dir}:show`} controller={controller} />
+          ) : (
+            <EditScreen key={`${controller.opened.dir}:edit`} controller={controller} />
+          )
         ) : (
           <SessionsScreen controller={controller} />
         )}

@@ -128,9 +128,12 @@ export const SessionSchema = z
 
 /** UI position only. Never contains anything that could start playback. */
 export const StateSchema = z.object({
+  /** Selected cue in Edit mode, standby cue in Show mode. */
   lastCueId: Id.nullable(),
   page: z.number().int().min(1),
-  zoom: z.number().positive()
+  zoom: z.number().positive(),
+  /** Reopen in the same mode after a crash (always paused, nothing fired). */
+  mode: z.enum(['edit', 'show']).default('edit')
 })
 
 export type PdfRef = z.infer<typeof PdfRefSchema>
@@ -141,7 +144,9 @@ export type Annotation = z.infer<typeof AnnotationSchema>
 export type Session = z.infer<typeof SessionSchema>
 export type SessionState = z.infer<typeof StateSchema>
 
-export const DEFAULT_STATE: SessionState = { lastCueId: null, page: 1, zoom: 1 }
+export type Mode = SessionState['mode']
+
+export const DEFAULT_STATE: SessionState = { lastCueId: null, page: 1, zoom: 1, mode: 'edit' }
 
 export function emptySession(id: string, name: string): Session {
   return {

@@ -40,6 +40,11 @@ export interface CueScriptApi {
   importTracks(): Promise<Result<Track[]>>
   importPdf(): Promise<Result<PdfRef | null>>
   readMedia(file: string): Promise<Uint8Array>
+  /** Re-checks that every media file exists and is unchanged. */
+  checkMedia(): Promise<Result<SessionProblem[]>>
+
+  /** Keeps the display awake while in Show mode. */
+  setShowMode(on: boolean): Promise<void>
 
   /** Main asks the UI to write pending changes before the window closes. */
   onFlushRequest(handler: () => Promise<void>): () => void
@@ -59,6 +64,8 @@ export const IPC = {
   importTracks: 'media:import-tracks',
   importPdf: 'media:import-pdf',
   readMedia: 'media:read',
+  checkMedia: 'media:check',
+  setShowMode: 'app:set-show-mode',
   flushRequest: 'app:flush-request',
   flushDone: 'app:flush-done'
 } as const

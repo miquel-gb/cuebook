@@ -18,6 +18,8 @@ export interface GoOptions {
   from?: number
   /** Linear gain, 0–1. */
   volume?: number
+  /** Fade applied to a track that is still playing. Defaults to QUICK_FADE_SECONDS. */
+  fadePreviousSeconds?: number
 }
 
 export interface EngineSnapshot {
@@ -57,6 +59,7 @@ export class AudioEngine {
   private readonly ctx: SinkAwareContext
   private readonly master: GainNode
   private readonly buffers = new Map<string, Promise<AudioBuffer>>()
+  private readonly decoded = new Map<string, AudioBuffer>()
   private readonly listeners = new Set<Listener>()
   private readonly stopWatchingDevices: () => void
 
@@ -101,6 +104,7 @@ export class AudioEngine {
   reset(): void {
     this.stop()
     this.buffers.clear()
+    this.decoded.clear()
     this.trackId = null
     this.playhead = createPlayhead(0)
     this.emit()
@@ -111,17 +115,32 @@ export class AudioEngine {
     let pending = this.buffers.get(trackId)
     if (!pending) {
       pending = this.loadTrack(trackId).then((bytes) => this.ctx.decodeAudioData(bytes))
-      pending.catch(() => this.buffers.delete(trackId))
+      const current = pending
+      current.then(
+        (buffer) => {
+          if (this.buffers.get(trackId) === current) this.decoded.set(trackId, buffer)
+        },
+        () => this.buffers.delete(trackId)
+      )
       this.buffers.set(trackId, pending)
     }
     return pending
+  }
+
+  /** The decoded audio of a track, if it is already in memory (e.g. to draw a waveform). */
+  getBuffer(trackId: string): AudioBuffer | null {
+    return this.decoded.get(trackId) ?? null
   }
 
   /** Keeps only these tracks (plus the current one) in memory and starts loading any missing. */
   preload(trackIds: string[]): void {
     const keep = new Set(trackIds)
     if (this.trackId) keep.add(this.trackId)
-    for (const id of [...this.buffers.keys()]) if (!keep.has(id)) this.buffers.delete(id)
+    for (const id of [...this.buffers.keys()]) {
+      if (keep.has(id)) continue
+      this.buffers.delete(id)
+      this.decoded.delete(id)
+    }
     for (const id of trackIds) this.load(id).catch(() => undefined)
   }
 
@@ -141,7 +160,11 @@ export class AudioEngine {
     }
     if (generation !== this.generation) return
 
-    this.releaseVoice(this.playhead.status === 'playing' ? QUICK_FADE_SECONDS : DECLICK_SECONDS)
+    const fadePrevious = Math.max(
+      DECLICK_SECONDS,
+      options.fadePreviousSeconds ?? QUICK_FADE_SECONDS
+    )
+    this.releaseVoice(this.playhead.status === 'playing' ? fadePrevious : DECLICK_SECONDS)
     this.trackId = trackId
     this.volume = clampVolume(options.volume ?? 1)
     this.fading = false
@@ -265,6 +288,7 @@ export class AudioEngine {
     this.stopWatchingDevices()
     this.listeners.clear()
     this.buffers.clear()
+    this.decoded.clear()
     await this.ctx.close()
   }
 

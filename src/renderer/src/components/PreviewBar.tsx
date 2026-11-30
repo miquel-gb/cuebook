@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Cue } from '../../../shared/session'
-import { listOutputDevices, watchOutputDevices, type OutputDevice } from '../audio/outputDevices'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
+import { OutputSelect } from './OutputSelect'
 
 /** Edit-mode transport: preview the selected cue and seek freely. */
 export function PreviewBar({
@@ -16,13 +16,7 @@ export function PreviewBar({
   const { engine, snapshot } = useAudioEngine()
   const position = usePlaybackPosition(engine)
   const [scrub, setScrub] = useState<number | null>(null)
-  const [devices, setDevices] = useState<OutputDevice[]>([])
   const { status, duration } = snapshot
-
-  useEffect(() => {
-    listOutputDevices().then(setDevices, () => setDevices([]))
-    return watchOutputDevices(setDevices)
-  }, [])
 
   const shown = scrub ?? position
   const commitScrub = (): void => {
@@ -33,7 +27,6 @@ export function PreviewBar({
   return (
     <footer className="preview-bar">
       {snapshot.error && <span className="error-text">{snapshot.error}</span>}
-      {snapshot.outputLost && <span className="error-text">Audio output disconnected</span>}
       <button className="primary" disabled={!cue} onClick={() => cue && onPreview(cue)}>
         ▶ Preview {cue ? cue.number : ''}
       </button>
@@ -69,17 +62,7 @@ export function PreviewBar({
         onKeyUp={commitScrub}
       />
       <span className="preview-time">-{formatTime(duration - shown)}</span>
-      <select
-        aria-label="Audio output"
-        value={snapshot.sinkId}
-        onChange={(e) => void engine.setOutputDevice(e.target.value)}
-      >
-        {devices.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.label}
-          </option>
-        ))}
-      </select>
+      <OutputSelect />
     </footer>
   )
 }

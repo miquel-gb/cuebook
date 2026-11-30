@@ -103,10 +103,10 @@ describe('media import', () => {
 describe('openSession', () => {
   it('round-trips what was saved', async () => {
     const { dir, session } = await sessionWithTrack()
-    await saveState(dir, { lastCueId: 'c1', page: 4, zoom: 1.5 })
+    await saveState(dir, { lastCueId: 'c1', page: 4, zoom: 1.5, mode: 'show' })
     const opened = await openSession(dir)
     expect(opened.session).toEqual(session)
-    expect(opened.state).toEqual({ lastCueId: 'c1', page: 4, zoom: 1.5 })
+    expect(opened.state).toEqual({ lastCueId: 'c1', page: 4, zoom: 1.5, mode: 'show' })
     expect(opened.problems).toEqual([])
   })
 
@@ -136,10 +136,26 @@ describe('openSession', () => {
     await expect(openSession(root)).rejects.toThrow(SessionError)
   })
 
+  it('reads a state.json written before the mode field existed', async () => {
+    const { dir } = await sessionWithTrack()
+    await writeFile(join(dir, 'state.json'), '{ "lastCueId": "c1", "page": 3, "zoom": 1 }')
+    expect((await openSession(dir)).state).toEqual({
+      lastCueId: 'c1',
+      page: 3,
+      zoom: 1,
+      mode: 'edit'
+    })
+  })
+
   it('falls back to default UI state when state.json is broken', async () => {
     const { dir } = await sessionWithTrack()
     await writeFile(join(dir, 'state.json'), 'garbage')
-    expect((await openSession(dir)).state).toEqual({ lastCueId: null, page: 1, zoom: 1 })
+    expect((await openSession(dir)).state).toEqual({
+      lastCueId: null,
+      page: 1,
+      zoom: 1,
+      mode: 'edit'
+    })
   })
 })
 

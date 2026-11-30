@@ -238,7 +238,7 @@ async function readSessionFile(path: string): Promise<Session | null> {
   }
 }
 
-async function checkMedia(dir: string, session: Session): Promise<SessionProblem[]> {
+export async function checkMedia(dir: string, session: Session): Promise<SessionProblem[]> {
   const problems: SessionProblem[] = []
   const entries = [...session.tracks, ...(session.pdf ? [session.pdf] : [])]
   for (const { file, originalName, sha256 } of entries) {

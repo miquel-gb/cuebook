@@ -1,4 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  powerSaveBlocker,
+  type IpcMainInvokeEvent
+} from 'electron'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { IPC, type OpenedSession, type Result } from '../shared/api'
@@ -31,7 +38,23 @@ const library = (): SessionLibrary =>
   new SessionLibrary(join(app.getPath('userData'), 'library.json'))
 const defaultParentDir = (): string => join(app.getPath('documents'), 'MyShows')
 
+/** Id of the active power save blocker while in Show mode. */
+let showBlocker: number | null = null
+
 export function registerIpc(): void {
+  ipcMain.handle(IPC.setShowMode, (_e, on: boolean) => {
+    if (on && showBlocker === null) {
+      showBlocker = powerSaveBlocker.start('prevent-display-sleep')
+    } else if (!on && showBlocker !== null) {
+      powerSaveBlocker.stop(showBlocker)
+      showBlocker = null
+    }
+  })
+
+  ipcMain.handle(IPC.checkMedia, () =>
+    attempt(async () => (await openSession(requireSession())).problems)
+  )
+
   ipcMain.handle(IPC.listRecent, () => library().listRecent())
   ipcMain.handle(IPC.forgetRecent, (_e, dir: string) => library().forget(dir))
 
