@@ -1,0 +1,343 @@
+import {
+  createPlayhead,
+  pause as pausePlayhead,
+  play as playPlayhead,
+  positionAt,
+  seek as seekPlayhead,
+  stop as stopPlayhead,
+  type PlaybackStatus,
+  type Playhead
+} from './playhead'
+import { listOutputDevices, watchOutputDevices } from './outputDevices'
+
+/** Returns the raw bytes of a track (MP3/WAV). The engine decodes and caches them. */
+export type TrackLoader = (trackId: string) => Promise<ArrayBuffer>
+
+export interface GoOptions {
+  /** Start position in seconds. */
+  from?: number
+  /** Linear gain, 0–1. */
+  volume?: number
+}
+
+export interface EngineSnapshot {
+  status: PlaybackStatus
+  trackId: string | null
+  duration: number
+  volume: number
+  fading: boolean
+  /** '' = system default output. */
+  sinkId: string
+  /** The selected output device is no longer present. */
+  outputLost: boolean
+  error: string | null
+}
+
+type Listener = (snapshot: EngineSnapshot) => void
+
+interface Voice {
+  source: AudioBufferSourceNode
+  gain: GainNode
+  buffer: AudioBuffer
+}
+
+/** Short ramp used on pause/seek/stop to avoid clicks. */
+const DECLICK_SECONDS = 0.015
+/** Fade used by the panic stop (Esc) and when a new GO replaces a playing track. */
+export const QUICK_FADE_SECONDS = 0.5
+
+type SinkAwareContext = AudioContext & { setSinkId?: (sinkId: string) => Promise<void> }
+
+/**
+ * Single-voice playback engine on top of Web Audio.
+ * Graph per voice: AudioBufferSourceNode -> voice GainNode (cue volume, fades) -> master GainNode -> output.
+ * A source node can only be started once, so pause/seek create a fresh one at the stored position.
+ */
+export class AudioEngine {
+  private readonly ctx: SinkAwareContext
+  private readonly master: GainNode
+  private readonly buffers = new Map<string, Promise<AudioBuffer>>()
+  private readonly listeners = new Set<Listener>()
+  private readonly stopWatchingDevices: () => void
+
+  private voice: Voice | null = null
+  private playhead: Playhead = createPlayhead(0)
+  private trackId: string | null = null
+  private volume = 1
+  private fading = false
+  private sinkId = ''
+  private outputLost = false
+  private error: string | null = null
+  /** Increments on every GO/stop so a slow load cannot start a stale track. */
+  private generation = 0
+  private snapshot: EngineSnapshot
+  private loadTrack: TrackLoader = () => Promise.reject(new Error('No track loader set'))
+
+  constructor() {
+    this.snapshot = this.buildSnapshot()
+    this.ctx = new AudioContext({ latencyHint: 'interactive' })
+    this.master = this.ctx.createGain()
+    this.master.connect(this.ctx.destination)
+    this.stopWatchingDevices = watchOutputDevices((devices) => {
+      const lost = this.sinkId !== '' && !devices.some((d) => d.id === this.sinkId)
+      if (lost !== this.outputLost) {
+        this.outputLost = lost
+        this.emit()
+      }
+    })
+  }
+
+  // ---- Loading -----------------------------------------------------------
+
+  /**
+   * Sets where track bytes come from. Cached buffers are kept, so track ids must stay unique
+   * for the same audio; call `reset()` when switching to a different session.
+   */
+  setTrackLoader(loader: TrackLoader): void {
+    this.loadTrack = loader
+  }
+
+  /** Stops playback and forgets every loaded track. */
+  reset(): void {
+    this.stop()
+    this.buffers.clear()
+    this.trackId = null
+    this.playhead = createPlayhead(0)
+    this.emit()
+  }
+
+  /** Decodes a track (once) and caches the result. */
+  load(trackId: string): Promise<AudioBuffer> {
+    let pending = this.buffers.get(trackId)
+    if (!pending) {
+      pending = this.loadTrack(trackId).then((bytes) => this.ctx.decodeAudioData(bytes))
+      pending.catch(() => this.buffers.delete(trackId))
+      this.buffers.set(trackId, pending)
+    }
+    return pending
+  }
+
+  /** Keeps only these tracks (plus the current one) in memory and starts loading any missing. */
+  preload(trackIds: string[]): void {
+    const keep = new Set(trackIds)
+    if (this.trackId) keep.add(this.trackId)
+    for (const id of [...this.buffers.keys()]) if (!keep.has(id)) this.buffers.delete(id)
+    for (const id of trackIds) this.load(id).catch(() => undefined)
+  }
+
+  // ---- Transport ---------------------------------------------------------
+
+  /** Starts a track from the beginning (or `from`). A track already playing is faded out quickly. */
+  async go(trackId: string, options: GoOptions = {}): Promise<void> {
+    const generation = ++this.generation
+    this.error = null
+    let buffer: AudioBuffer
+    try {
+      buffer = await this.load(trackId)
+      if (this.ctx.state !== 'running') await this.ctx.resume()
+    } catch (err) {
+      if (generation === this.generation) this.fail(`Could not load track: ${describe(err)}`)
+      return
+    }
+    if (generation !== this.generation) return
+
+    this.releaseVoice(this.playhead.status === 'playing' ? QUICK_FADE_SECONDS : DECLICK_SECONDS)
+    this.trackId = trackId
+    this.volume = clampVolume(options.volume ?? 1)
+    this.fading = false
+    this.playhead = playPlayhead(createPlayhead(buffer.duration), this.now(), options.from ?? 0)
+    this.startVoice(buffer, this.playhead.offset)
+    this.emit()
+  }
+
+  pause(): void {
+    if (this.playhead.status !== 'playing') return
+    this.generation++
+    this.playhead = pausePlayhead(this.playhead, this.now())
+    this.releaseVoice(DECLICK_SECONDS)
+    this.fading = false
+    this.emit()
+  }
+
+  async resume(): Promise<void> {
+    if (this.playhead.status !== 'paused' || !this.trackId) return
+    const generation = ++this.generation
+    const buffer = await this.load(this.trackId)
+    if (this.ctx.state !== 'running') await this.ctx.resume()
+    if (generation !== this.generation || this.playhead.status !== 'paused') return
+    this.playhead = playPlayhead(this.playhead, this.now())
+    this.startVoice(buffer, this.playhead.offset)
+    this.emit()
+  }
+
+  /** Moves to `seconds`. Keeps playing if it was playing. */
+  seek(seconds: number): void {
+    if (!this.trackId) return
+    this.playhead = seekPlayhead(this.playhead, this.now(), seconds)
+    if (this.playhead.status === 'playing' && this.voice) {
+      const buffer = this.voice.buffer
+      this.releaseVoice(DECLICK_SECONDS)
+      this.fading = false
+      this.startVoice(buffer, this.playhead.offset)
+    }
+    this.emit()
+  }
+
+  /** Immediate stop (with a de-click ramp). */
+  stop(): void {
+    this.generation++
+    this.releaseVoice(DECLICK_SECONDS)
+    this.playhead = stopPlayhead(this.playhead)
+    this.fading = false
+    this.emit()
+  }
+
+  /** Fades the current voice to silence, then stops. */
+  fadeOut(seconds: number = QUICK_FADE_SECONDS): void {
+    const voice = this.voice
+    if (!voice || this.playhead.status !== 'playing') return
+    const t = this.now()
+    const duration = Math.max(seconds, DECLICK_SECONDS)
+    rampTo(voice.gain.gain, 0, t, duration)
+    voice.source.stop(t + duration)
+    this.fading = true
+    this.emit()
+  }
+
+  /** Cue volume, 0–1. Applies smoothly to the playing voice. */
+  setVolume(volume: number): void {
+    this.volume = clampVolume(volume)
+    if (this.voice && !this.fading) rampTo(this.voice.gain.gain, this.volume, this.now(), 0.05)
+    this.emit()
+  }
+
+  // ---- Output ------------------------------------------------------------
+
+  async setOutputDevice(sinkId: string): Promise<void> {
+    if (!this.ctx.setSinkId) {
+      this.fail('Selecting an audio output is not supported here.')
+      return
+    }
+    try {
+      await this.ctx.setSinkId(sinkId)
+      this.sinkId = sinkId
+      const devices = await listOutputDevices()
+      this.outputLost = sinkId !== '' && !devices.some((d) => d.id === sinkId)
+      this.error = null
+    } catch (err) {
+      this.error = `Could not switch output: ${describe(err)}`
+    }
+    this.emit()
+  }
+
+  // ---- State -------------------------------------------------------------
+
+  /** Current position in seconds. Cheap; call it every animation frame. */
+  getPosition(): number {
+    return positionAt(this.playhead, this.now())
+  }
+
+  /** Immutable state; the same object is returned until something changes. */
+  getSnapshot(): EngineSnapshot {
+    return this.snapshot
+  }
+
+  private buildSnapshot(): EngineSnapshot {
+    return {
+      status: this.playhead.status,
+      trackId: this.trackId,
+      duration: this.playhead.duration,
+      volume: this.volume,
+      fading: this.fading,
+      sinkId: this.sinkId,
+      outputLost: this.outputLost,
+      error: this.error
+    }
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  async dispose(): Promise<void> {
+    this.stop()
+    this.stopWatchingDevices()
+    this.listeners.clear()
+    this.buffers.clear()
+    await this.ctx.close()
+  }
+
+  // ---- Internals ---------------------------------------------------------
+
+  private now(): number {
+    return this.ctx.currentTime
+  }
+
+  private startVoice(buffer: AudioBuffer, offset: number): void {
+    const gain = this.ctx.createGain()
+    gain.gain.value = this.volume
+    gain.connect(this.master)
+    const source = this.ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(gain)
+    const voice: Voice = { source, gain, buffer }
+    source.onended = () => {
+      gain.disconnect()
+      // Natural end of the track, or the end of a fade-out.
+      if (this.voice !== voice) return
+      this.voice = null
+      this.playhead = stopPlayhead(this.playhead)
+      this.fading = false
+      this.emit()
+    }
+    source.start(0, offset)
+    this.voice = voice
+  }
+
+  /** Detaches the current voice and lets it die out over `fadeSeconds`. */
+  private releaseVoice(fadeSeconds: number): void {
+    const voice = this.voice
+    if (!voice) return
+    this.voice = null
+    const t = this.now()
+    rampTo(voice.gain.gain, 0, t, fadeSeconds)
+    try {
+      voice.source.stop(t + fadeSeconds)
+    } catch {
+      // Already stopped.
+    }
+  }
+
+  private fail(message: string): void {
+    this.error = message
+    this.emit()
+  }
+
+  private emit(): void {
+    this.snapshot = this.buildSnapshot()
+    for (const listener of this.listeners) listener(this.snapshot)
+  }
+}
+
+let sharedEngine: AudioEngine | null = null
+
+/** The app plays through a single engine (one AudioContext) for its whole lifetime. */
+export function getAudioEngine(): AudioEngine {
+  sharedEngine ??= new AudioEngine()
+  return sharedEngine
+}
+
+function rampTo(param: AudioParam, value: number, startTime: number, duration: number): void {
+  param.cancelScheduledValues(startTime)
+  param.setValueAtTime(param.value, startTime)
+  param.linearRampToValueAtTime(value, startTime + duration)
+}
+
+function clampVolume(volume: number): number {
+  return Number.isFinite(volume) ? Math.min(Math.max(volume, 0), 1) : 1
+}
+
+function describe(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
