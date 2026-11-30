@@ -735,3 +735,43 @@ select:focus-visible {
   display: grid;
   gap: 6px;
 }
+
+/* ---- Panel tabs and tracks ---- */
+.panel-tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.panel-tabs button {
+  background: none;
+  border-color: transparent;
+  padding: 5px 8px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.panel-tabs button.is-active {
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 0;
+}
+
+.track-list {
+  list-style: none;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+button.danger.is-armed {
+  border-color: var(--danger);
+  color: var(--danger);
+}

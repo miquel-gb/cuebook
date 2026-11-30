@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { addCue, moveCue, newCue, removeCue, suggestTrack, updateCue } from '../../../shared/cues'
+import {
+  addCue,
+  moveCue,
+  newCue,
+  removeCue,
+  removeTrack,
+  suggestTrack,
+  updateCue
+} from '../../../shared/cues'
 import type { Anchor, Cue } from '../../../shared/session'
 import { getAudioEngine } from '../audio/AudioEngine'
 import { useAudioEngine } from '../audio/useAudioEngine'
@@ -100,6 +108,15 @@ export function EditScreen({ controller }: { controller: SessionController }): R
     (page: number) => updateState((s) => (s.page === page ? s : { ...s, page })),
     [updateState]
   )
+
+  /** Removes a track and every cue that uses it. Its file stays until no backup refers to it. */
+  const deleteTrack = (trackId: string): void => {
+    const engine = getAudioEngine()
+    if (engine.getSnapshot().trackId === trackId) engine.stop()
+    const selectedUsesIt = session.cues.some((c) => c.id === selectedId && c.trackId === trackId)
+    update((s) => removeTrack(s, trackId))
+    if (selectedUsesIt) select(null, false)
+  }
 
   // Keyboard: Space preview/pause, arrows move the selection, Esc cancels placing or stops.
   useEffect(() => {
@@ -251,6 +268,7 @@ export function EditScreen({ controller }: { controller: SessionController }): R
         onMove={(id, direction) => update((s) => moveCue(s, id, direction))}
         onDelete={deleteCue}
         onPlace={(id) => setPlacingCueId((current) => (current === id ? null : id))}
+        onDeleteTrack={deleteTrack}
       />
 
       <PreviewBar

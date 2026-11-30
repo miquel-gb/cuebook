@@ -10,6 +10,12 @@ export interface OpenedSession {
   problems: SessionProblem[]
 }
 
+export interface SavedOutput {
+  id: string
+  /** Used to find the device again if Windows gives it a new id. */
+  label: string
+}
+
 export interface RecentSession {
   dir: string
   name: string
@@ -46,6 +52,10 @@ export interface CueScriptApi {
   /** Keeps the display awake while in Show mode. */
   setShowMode(on: boolean): Promise<void>
 
+  /** Audio output remembered on this computer ('' id = system default). */
+  getAudioOutput(): Promise<SavedOutput | null>
+  setAudioOutput(output: SavedOutput | null): Promise<void>
+
   /** Main asks the UI to write pending changes before the window closes. */
   onFlushRequest(handler: () => Promise<void>): () => void
 }
@@ -66,6 +76,8 @@ export const IPC = {
   readMedia: 'media:read',
   checkMedia: 'media:check',
   setShowMode: 'app:set-show-mode',
+  getAudioOutput: 'settings:get-audio-output',
+  setAudioOutput: 'settings:set-audio-output',
   flushRequest: 'app:flush-request',
   flushDone: 'app:flush-done'
 } as const

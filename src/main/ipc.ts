@@ -8,7 +8,7 @@ import {
 } from 'electron'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { IPC, type OpenedSession, type Result } from '../shared/api'
+import { IPC, type OpenedSession, type Result, type SavedOutput } from '../shared/api'
 import {
   ARCHIVE_EXTENSION,
   StateSchema,
@@ -53,6 +53,11 @@ export function registerIpc(): void {
 
   ipcMain.handle(IPC.checkMedia, () =>
     attempt(async () => (await openSession(requireSession())).problems)
+  )
+
+  ipcMain.handle(IPC.getAudioOutput, () => library().audioOutput())
+  ipcMain.handle(IPC.setAudioOutput, (_e, output: SavedOutput | null) =>
+    library().setAudioOutput(output)
   )
 
   ipcMain.handle(IPC.listRecent, () => library().listRecent())

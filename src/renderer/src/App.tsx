@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { startOutputPreference } from './audio/outputPreference'
 import { EditScreen } from './components/EditScreen'
 import { SessionBar } from './components/SessionBar'
 import { SessionsScreen } from './components/SessionsScreen'
@@ -6,6 +8,20 @@ import { useSession } from './session/useSession'
 
 function App(): React.JSX.Element {
   const controller = useSession()
+
+  // Use the audio output remembered on this computer, and follow it if it reconnects.
+  useEffect(() => {
+    let stop: (() => void) | null = null
+    let cancelled = false
+    startOutputPreference().then(
+      (s) => (cancelled ? s() : (stop = s)),
+      () => undefined
+    )
+    return () => {
+      cancelled = true
+      stop?.()
+    }
+  }, [])
 
   return (
     <div className="app">

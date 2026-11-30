@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { listOutputDevices, watchOutputDevices, type OutputDevice } from '../audio/outputDevices'
+import { chooseOutput, useOutputPreference } from '../audio/outputPreference'
 import { useAudioEngine } from '../audio/useAudioEngine'
 
-/** Audio output picker. Warns when the chosen device disappears. */
+/** Audio output picker. The choice is remembered on this computer. */
 export function OutputSelect(): React.JSX.Element {
-  const { engine, snapshot } = useAudioEngine()
+  const { snapshot } = useAudioEngine()
+  const preference = useOutputPreference()
   const [devices, setDevices] = useState<OutputDevice[]>([])
 
   useEffect(() => {
@@ -16,11 +18,17 @@ export function OutputSelect(): React.JSX.Element {
   return (
     <span className="output-select">
       {snapshot.outputLost && <span className="error-text">Output disconnected</span>}
+      {!snapshot.outputLost && preference.missing && preference.saved && (
+        <span className="error-text" title="Plug it in and it will be used automatically">
+          {preference.saved.label} not connected
+        </span>
+      )}
       <select
         aria-label="Audio output"
         value={snapshot.sinkId}
         onChange={(e) => {
-          void engine.setOutputDevice(e.target.value)
+          const device = devices.find((d) => d.id === e.target.value)
+          if (device) void chooseOutput(device)
           e.target.blur() // Keep keyboard shortcuts (Space = GO) away from the list.
         }}
       >

@@ -9,7 +9,8 @@ import {
   type PreflightItem
 } from '../../../shared/show'
 import { QUICK_FADE_SECONDS, getAudioEngine } from '../audio/AudioEngine'
-import { listOutputDevices } from '../audio/outputDevices'
+import { findSavedDevice, listOutputDevices } from '../audio/outputDevices'
+import { getOutputPreference } from '../audio/outputPreference'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
 import { useSessionTrackLoader } from '../audio/useSessionAudio'
 import { PdfViewer, type Marker, type ScrollRequest } from '../pdf/PdfViewer'
@@ -76,7 +77,13 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
 
       const engineState = getAudioEngine().getSnapshot()
       const devices = await listOutputDevices().catch(() => [])
-      if (engineState.outputLost || !devices.some((d) => d.id === engineState.sinkId)) {
+      const { saved } = getOutputPreference()
+      if (saved && !findSavedDevice(devices, saved)) {
+        items.push({
+          level: 'error',
+          message: `Audio output "${saved.label}" is not connected. Sound would go to the system default.`
+        })
+      } else if (engineState.outputLost || !devices.some((d) => d.id === engineState.sinkId)) {
         items.push({ level: 'error', message: 'The selected audio output is not available.' })
       }
 

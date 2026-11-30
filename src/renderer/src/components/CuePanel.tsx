@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Cue, Session } from '../../../shared/session'
 import { NumberField, TextField } from './fields'
 
@@ -15,11 +15,73 @@ interface CuePanelProps {
   onMove(id: string, direction: -1 | 1): void
   onDelete(id: string): void
   onPlace(id: string): void
+  onDeleteTrack(trackId: string): void
+}
+
+/** Audio files in the session, with how many cues use each one. */
+function TrackList(props: {
+  session: Session
+  onDelete(trackId: string): void
+}): React.JSX.Element {
+  const { session } = props
+  const [confirming, setConfirming] = useState<string | null>(null)
+
+  if (session.tracks.length === 0) {
+    return (
+      <p className="muted panel-hint">No audio yet. Use “Add audio…” to import MP3 or WAV files.</p>
+    )
+  }
+
+  return (
+    <ul className="track-list">
+      {session.tracks.map((track) => {
+        const users = session.cues.filter((c) => c.trackId === track.id)
+        const isConfirming = confirming === track.id
+        return (
+          <li key={track.id} className="track-row">
+            <span className="cue-name">
+              {track.originalName}
+              <span className="muted small">
+                {users.length === 0
+                  ? 'Not used by any cue'
+                  : `Used by cue ${users.map((c) => c.number).join(', ')}`}
+              </span>
+            </span>
+            {isConfirming ? (
+              <span className="bench-row">
+                <button
+                  className="danger is-armed"
+                  onClick={() => {
+                    setConfirming(null)
+                    props.onDelete(track.id)
+                  }}
+                >
+                  {users.length
+                    ? `Delete + ${users.length} cue${users.length > 1 ? 's' : ''}`
+                    : 'Delete'}
+                </button>
+                <button onClick={() => setConfirming(null)}>Cancel</button>
+              </span>
+            ) : (
+              <button
+                className="danger"
+                aria-label={`Delete ${track.originalName}`}
+                onClick={() => setConfirming(track.id)}
+              >
+                Delete…
+              </button>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 /** Running order of cues plus the properties of the selected one. */
 export function CuePanel(props: CuePanelProps): React.JSX.Element {
   const { session, selectedId } = props
+  const [tab, setTab] = useState<'cues' | 'tracks'>('cues')
   const listRef = useRef<HTMLOListElement>(null)
   const selected = session.cues.find((c) => c.id === selectedId) ?? null
   const trackName = (id: string): string =>
@@ -33,17 +95,44 @@ export function CuePanel(props: CuePanelProps): React.JSX.Element {
       ?.scrollIntoView({ block: 'nearest' })
   }, [selectedId])
 
-  return (
-    <aside className="cue-panel">
-      <div className="panel-header">
-        <h2>Cues</h2>
-        <div className="bench-row">
-          <button onClick={props.onAddAudio}>Add audio…</button>
+  const header = (
+    <div className="panel-header">
+      <div className="panel-tabs" role="tablist">
+        {(['cues', 'tracks'] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            className={tab === t ? 'is-active' : ''}
+            onClick={() => setTab(t)}
+          >
+            {t === 'cues' ? `Cues (${session.cues.length})` : `Tracks (${session.tracks.length})`}
+          </button>
+        ))}
+      </div>
+      <div className="bench-row">
+        <button onClick={props.onAddAudio}>Add audio…</button>
+        {tab === 'cues' && (
           <button onClick={props.onAddCue} disabled={session.tracks.length === 0}>
             + Cue
           </button>
-        </div>
+        )}
       </div>
+    </div>
+  )
+
+  if (tab === 'tracks') {
+    return (
+      <aside className="cue-panel">
+        {header}
+        <TrackList session={session} onDelete={props.onDeleteTrack} />
+      </aside>
+    )
+  }
+
+  return (
+    <aside className="cue-panel">
+      {header}
 
       {session.cues.length === 0 && (
         <p className="muted panel-hint">

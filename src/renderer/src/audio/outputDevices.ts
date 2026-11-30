@@ -6,6 +6,19 @@ export interface OutputDevice {
 
 export const DEFAULT_OUTPUT: OutputDevice = { id: '', label: 'System default' }
 
+/** Finds a remembered device among the connected ones: by id first, then by its name. */
+export function findSavedDevice(
+  devices: OutputDevice[],
+  saved: { id: string; label: string } | null
+): OutputDevice | null {
+  if (!saved) return null
+  return (
+    devices.find((d) => d.id === saved.id) ??
+    devices.find((d) => d.id !== '' && d.label === saved.label) ??
+    null
+  )
+}
+
 export async function listOutputDevices(): Promise<OutputDevice[]> {
   const devices = await navigator.mediaDevices.enumerateDevices()
   const outputs = devices

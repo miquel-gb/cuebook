@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type { RecentSession } from '../../shared/api'
+import type { RecentSession, SavedOutput } from '../../shared/api'
 import { SESSION_FILE } from '../../shared/session'
 import { exists, writeFileAtomic } from './files'
 
@@ -10,14 +10,29 @@ export const MAX_RECENT = 10
 const LibrarySchema = z.object({
   recent: z.array(z.object({ dir: z.string(), name: z.string(), openedAt: z.string() })),
   /** Folder last used to create or import a session. */
-  lastParentDir: z.string().nullable()
+  lastParentDir: z.string().nullable(),
+  /**
+   * Audio output chosen on this computer. Kept per machine, not per session, because device
+   * ids only make sense on the computer that produced them.
+   */
+  audioOutput: z.object({ id: z.string(), label: z.string() }).nullable().default(null)
 })
 
 type Library = z.infer<typeof LibrarySchema>
 
-/** App-wide list of recent sessions and last-used folder, kept in the user data folder. */
+/** App-wide settings: recent sessions, last-used folder and audio output. */
 export class SessionLibrary {
   constructor(private readonly file: string) {}
+
+  async audioOutput(): Promise<SavedOutput | null> {
+    return (await this.read()).audioOutput
+  }
+
+  async setAudioOutput(output: SavedOutput | null): Promise<void> {
+    const library = await this.read()
+    library.audioOutput = output
+    await this.write(library)
+  }
 
   async listRecent(): Promise<RecentSession[]> {
     const { recent } = await this.read()
@@ -56,7 +71,7 @@ export class SessionLibrary {
     } catch {
       // Missing or unreadable: start fresh.
     }
-    return { recent: [], lastParentDir: null }
+    return { recent: [], lastParentDir: null, audioOutput: null }
   }
 
   private async write(library: Library): Promise<void> {
