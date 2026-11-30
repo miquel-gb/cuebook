@@ -7,6 +7,7 @@ import {
   positionAt,
   remainingAt,
   seek,
+  setLoop,
   stop
 } from './playhead'
 
@@ -60,6 +61,42 @@ describe('playhead', () => {
     const ph = seek(pause(play(fresh, 0), 5), 5, 90)
     expect(ph.status).toBe('paused')
     expect(positionAt(ph, 50)).toBe(90)
+  })
+
+  describe('loops (vamps)', () => {
+    const looped = createPlayhead(120, { from: 10, to: 20 })
+
+    it('wraps back to the loop start while looping', () => {
+      const ph = play(looped, 0)
+      expect(positionAt(ph, 15)).toBe(15)
+      expect(positionAt(ph, 20)).toBe(10)
+      expect(positionAt(ph, 27)).toBe(17)
+      expect(positionAt(ph, 45)).toBe(15)
+    })
+
+    it('exiting continues straight on from where the loop was', () => {
+      const ph = setLoop(play(looped, 0), 27, null) // At 17 s, inside the third pass.
+      expect(ph.loop).toBeNull()
+      expect(positionAt(ph, 27)).toBe(17)
+      expect(positionAt(ph, 35)).toBe(25)
+    })
+
+    it('does not loop when starting after the loop end', () => {
+      const ph = play(looped, 0, 30)
+      expect(positionAt(ph, 10)).toBe(40)
+    })
+
+    it('pauses and resumes inside the loop', () => {
+      const paused = pause(play(looped, 0), 23) // Wrapped to 13.
+      expect(positionAt(paused, 100)).toBe(13)
+      const resumed = play(paused, 100)
+      expect(positionAt(resumed, 108)).toBe(11)
+    })
+
+    it('ignores loops that are too short or outside the track', () => {
+      expect(createPlayhead(120, { from: 5, to: 5.01 }).loop).toBeNull()
+      expect(createPlayhead(30, { from: 25, to: 50 }).loop).toEqual({ from: 25, to: 30 })
+    })
   })
 
   it('stop rewinds to zero', () => {

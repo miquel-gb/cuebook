@@ -1,68 +1,120 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Cue } from '../../../shared/session'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
 import { OutputSelect } from './OutputSelect'
+import { Waveform } from './Waveform'
 
-/** Edit-mode transport: preview the selected cue and seek freely. */
+/**
+ * Edit-mode transport. The waveform shows the selected cue's track with its start marker and
+ * loop region, both draggable. Clicking the waveform previews from that point.
+ */
 export function PreviewBar({
   cue,
   playingName,
-  onPreview
+  onPreview,
+  onChange
 }: {
   cue: Cue | null
   playingName: string | null
-  onPreview(cue: Cue): void
+  onPreview(cue: Cue, from?: number): void
+  onChange(change: Partial<Cue>): void
 }): React.JSX.Element {
   const { engine, snapshot } = useAudioEngine()
   const position = usePlaybackPosition(engine)
-  const [scrub, setScrub] = useState<number | null>(null)
+  const [readyTrack, setReadyTrack] = useState<string | null>(null)
+  const [zoom, setZoom] = useState(0)
   const { status, duration } = snapshot
+  const trackId = cue?.trackId ?? null
 
-  const shown = scrub ?? position
-  const commitScrub = (): void => {
-    if (scrub !== null) engine.seek(scrub)
-    setScrub(null)
-  }
+  // Decode the selected cue's track (only that one stays in memory besides what is playing).
+  useEffect(() => {
+    if (!trackId) return
+    let cancelled = false
+    engine.preload([trackId])
+    engine.load(trackId).then(
+      () => !cancelled && setReadyTrack(trackId),
+      () => undefined
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [engine, trackId])
+
+  const active = status !== 'stopped' && snapshot.trackId === trackId
+  const shownPosition = active ? position : (cue?.startSeconds ?? 0)
 
   return (
     <footer className="preview-bar">
-      {snapshot.error && <span className="error-text">{snapshot.error}</span>}
-      <button className="primary" disabled={!cue} onClick={() => cue && onPreview(cue)}>
-        ▶ Preview {cue ? cue.number : ''}
-      </button>
-      <button
-        disabled={status === 'stopped'}
-        onClick={() => (status === 'playing' ? engine.pause() : void engine.resume())}
-      >
-        {status === 'paused' ? 'Resume' : 'Pause'}
-      </button>
-      <button disabled={status === 'stopped'} onClick={() => engine.stop()}>
-        Stop
-      </button>
-      <button
-        disabled={status !== 'playing' || !cue}
-        onClick={() => cue && engine.fadeOut(cue.fadeOutSeconds)}
-        title="Fade out using the selected cue's fade time"
-      >
-        Fade
-      </button>
-      <span className="preview-name muted">{status === 'stopped' ? '' : playingName}</span>
-      <span className="preview-time">{formatTime(shown)}</span>
-      <input
-        className="timeline"
-        type="range"
-        aria-label="Timeline"
-        min={0}
-        max={duration || 1}
-        step={0.01}
-        value={shown}
-        disabled={status === 'stopped'}
-        onChange={(e) => setScrub(Number(e.target.value))}
-        onPointerUp={commitScrub}
-        onKeyUp={commitScrub}
-      />
-      <span className="preview-time">-{formatTime(duration - shown)}</span>
-      <OutputSelect />
+      <div className="preview-wave">
+        {cue && readyTrack === trackId ? (
+          <Waveform
+            trackId={trackId}
+            position={shownPosition}
+            seekable
+            onSeek={(t) => (active ? engine.seek(t) : onPreview(cue, t))}
+            loop={cue.loop}
+            startSeconds={cue.startSeconds}
+            editable
+            onStartChange={(startSeconds) => onChange({ startSeconds: round(startSeconds) })}
+            onLoopChange={(loop) =>
+              onChange({ loop: { from: round(loop.from), to: round(loop.to) } })
+            }
+            zoom={zoom}
+            height={64}
+          />
+        ) : (
+          <div className="preview-wave-empty muted small">
+            {cue ? 'Loading waveform…' : 'Select a cue to see its waveform'}
+          </div>
+        )}
+        <label className="zoom-control muted small">
+          Zoom
+          <input
+            type="range"
+            min={0}
+            max={300}
+            step={10}
+            value={zoom}
+            aria-label="Waveform zoom"
+            onChange={(e) => setZoom(Number(e.target.value))}
+          />
+        </label>
+      </div>
+      <div className="preview-controls">
+        {snapshot.error && <span className="error-text">{snapshot.error}</span>}
+        <button className="primary" disabled={!cue} onClick={() => cue && onPreview(cue)}>
+          ▶ Preview {cue ? cue.number : ''}
+        </button>
+        <button
+          disabled={status === 'stopped'}
+          onClick={() => (status === 'playing' ? engine.pause() : void engine.resume())}
+        >
+          {status === 'paused' ? 'Resume' : 'Pause'}
+        </button>
+        <button disabled={status === 'stopped'} onClick={() => engine.stop()}>
+          Stop
+        </button>
+        <button
+          disabled={status !== 'playing' || !cue}
+          onClick={() => cue && engine.fadeOut(cue.fadeOutSeconds)}
+          title="Fade out using the selected cue's fade time"
+        >
+          Fade
+        </button>
+        {snapshot.looping && <button onClick={() => engine.exitLoop()}>Exit loop</button>}
+        <span className="preview-name muted">
+          {status === 'stopped' ? '' : playingName}
+          {snapshot.looping ? ' · looping' : ''}
+        </span>
+        <span className="preview-time">
+          {formatTime(active ? position : 0)} / {formatTime(duration)}
+        </span>
+        <OutputSelect />
+      </div>
     </footer>
   )
+}
+
+function round(seconds: number): number {
+  return Math.round(seconds * 100) / 100
 }

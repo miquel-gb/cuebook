@@ -334,7 +334,8 @@ select:focus-visible {
   filter: brightness(var(--pdf-brightness));
 }
 
-.pdf-viewer.is-placing .pdf-page {
+.pdf-viewer.tool-point .pdf-page,
+.pdf-viewer.tool-rect .pdf-page {
   cursor: crosshair;
 }
 
@@ -774,4 +775,270 @@ select:focus-visible {
 button.danger.is-armed {
   border-color: var(--danger);
   color: var(--danger);
+}
+
+/* ---- Vamps and cue waveform ---- */
+.preview-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.preview-wave {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview-wave > .waveform {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-wave-empty {
+  flex: 1;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+
+.zoom-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.zoom-control input {
+  width: 100px;
+}
+
+.preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.preview-controls .preview-name {
+  flex: 1;
+  max-width: none;
+}
+
+.loop-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.field-grid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.show-bar > button.exit-loop {
+  border-color: var(--playing);
+  color: var(--playing);
+  font-weight: 700;
+}
+
+.show-remaining {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.show-remaining.is-looping {
+  color: var(--playing);
+}
+
+.loop-badge {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border: 2px solid var(--playing);
+  border-radius: 6px;
+}
+
+/* ---- Annotations ---- */
+.draw-preview {
+  position: absolute;
+  border: 2px dashed var(--accent);
+  background: rgb(242 184 75 / 15%);
+  pointer-events: none;
+}
+
+.highlight {
+  position: absolute;
+  mix-blend-mode: multiply;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.highlight.is-editable {
+  pointer-events: auto;
+  cursor: move;
+}
+
+.highlight.is-yellow {
+  background: rgb(255 214 0 / 45%);
+}
+
+.highlight.is-green {
+  background: rgb(80 220 120 / 40%);
+}
+
+.highlight.is-blue {
+  background: rgb(80 160 255 / 40%);
+}
+
+.highlight.is-pink {
+  background: rgb(255 100 180 / 40%);
+}
+
+.highlight.is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.annotation-tools {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  filter: brightness(calc(1 / var(--pdf-brightness)));
+  mix-blend-mode: normal;
+  z-index: 3;
+}
+
+.swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.swatch.is-active {
+  border-color: var(--text);
+}
+
+.swatch.is-yellow {
+  background: #ffd600;
+}
+
+.swatch.is-green {
+  background: #50dc78;
+}
+
+.swatch.is-blue {
+  background: #50a0ff;
+}
+
+.swatch.is-pink {
+  background: #ff64b4;
+}
+
+/* Notes look like sticky notes; undo the page dimming so they stay readable. */
+.note {
+  position: absolute;
+  z-index: 2;
+  max-width: 220px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff3a8;
+  color: #2b2508;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  filter: brightness(calc(1 / var(--pdf-brightness)));
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.note.is-editable {
+  pointer-events: auto;
+  cursor: move;
+}
+
+.note.is-selected {
+  outline: 2px solid var(--accent);
+  padding: 4px;
+}
+
+.note textarea {
+  width: 200px;
+  background: #fffbe0;
+  color: #2b2508;
+  border: none;
+  font-size: 12px;
+  padding: 4px;
+  cursor: text;
+}
+
+.note-delete {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-raised) !important;
+  color: var(--text) !important;
+  font-size: 14px !important;
+}
+
+.cue-marker {
+  z-index: 2;
+}
+
+/* ---- Cue panel layout: keep the list usable when properties grow ---- */
+.panel-header {
+  gap: 8px;
+}
+
+.panel-header .bench-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.panel-header button {
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+
+.panel-tabs button {
+  white-space: nowrap;
+}
+
+.cue-list {
+  min-height: 150px;
+}
+
+.cue-properties {
+  flex-shrink: 1;
+  min-height: 0;
+  max-height: 62%;
+  overflow-y: auto;
 }

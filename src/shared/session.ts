@@ -81,7 +81,26 @@ export const NoteAnnotationSchema = z.object({
 })
 
 /** Extend with highlights and zones later by adding members to the union. */
-export const AnnotationSchema = z.discriminatedUnion('type', [NoteAnnotationSchema])
+export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink'] as const
+
+/** Rectangle over part of a page; x/y is the top-left corner, all values normalized 0–1. */
+export const HighlightAnnotationSchema = z
+  .object({
+    id: Id,
+    type: z.literal('highlight'),
+    page: z.number().int().min(1),
+    x: Unit,
+    y: Unit,
+    width: Unit,
+    height: Unit,
+    color: z.enum(HIGHLIGHT_COLORS)
+  })
+  .refine((h) => h.x + h.width <= 1.0001 && h.y + h.height <= 1.0001, 'Must fit on the page')
+
+export const AnnotationSchema = z.discriminatedUnion('type', [
+  NoteAnnotationSchema,
+  HighlightAnnotationSchema
+])
 
 export const SessionSchema = z
   .object({
@@ -141,6 +160,9 @@ export type Track = z.infer<typeof TrackSchema>
 export type Anchor = z.infer<typeof AnchorSchema>
 export type Cue = z.infer<typeof CueSchema>
 export type Annotation = z.infer<typeof AnnotationSchema>
+export type NoteAnnotation = z.infer<typeof NoteAnnotationSchema>
+export type HighlightAnnotation = z.infer<typeof HighlightAnnotationSchema>
+export type HighlightColor = HighlightAnnotation['color']
 export type Session = z.infer<typeof SessionSchema>
 export type SessionState = z.infer<typeof StateSchema>
 

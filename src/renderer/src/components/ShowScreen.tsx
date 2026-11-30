@@ -13,6 +13,7 @@ import { findSavedDevice, listOutputDevices } from '../audio/outputDevices'
 import { getOutputPreference } from '../audio/outputPreference'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
 import { useSessionTrackLoader } from '../audio/useSessionAudio'
+import { AnnotationLayer } from '../pdf/AnnotationLayer'
 import { PdfViewer, type Marker, type ScrollRequest } from '../pdf/PdfViewer'
 import type { SessionController } from '../session/useSession'
 import { Waveform } from './Waveform'
@@ -142,7 +143,8 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
     void engine.go(standby.trackId, {
       from: standby.startSeconds,
       volume: standby.volume,
-      fadePreviousSeconds: fadePrevious
+      fadePreviousSeconds: fadePrevious,
+      loop: standby.loop
     })
     setFiredId(standby.id)
     // Stand by the next cue and bring it into view so the operator can read ahead.
@@ -179,6 +181,9 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
         case 'KeyF':
           fade()
           break
+        case 'KeyL':
+          engine.exitLoop()
+          break
         case 'Escape':
           panic()
           break
@@ -191,7 +196,7 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, togglePause, fade, panic, setStandby, cues, standbyId])
+  }, [go, togglePause, fade, panic, setStandby, cues, standbyId, engine])
 
   const markers: Marker[] = useMemo(
     () =>
@@ -229,9 +234,15 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
             initialPage={initialPage}
             markers={markers}
             scrollRequest={scrollRequest}
-            placing={false}
+            tool="none"
             onMarkerClick={(id) => setStandby(id, false)}
-            onPlace={() => undefined}
+            renderOverlay={(page) => (
+              <AnnotationLayer
+                annotations={session.annotations.filter((a) => a.page === page)}
+                selectedId={null}
+                editable={false}
+              />
+            )}
             onPageChange={onPageChange}
             onZoomChange={setZoom}
           />
@@ -276,7 +287,9 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
             </li>
           ))}
         </ol>
-        <p className="muted small keys-hint">Space GO · P pause · F fade · Esc stop · ↑↓ standby</p>
+        <p className="muted small keys-hint">
+          Space GO · P pause · L exit loop · F fade · Esc stop · ↑↓ standby
+        </p>
       </aside>
 
       <footer className="show-bar">
@@ -296,6 +309,16 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
         >
           Fade (F)
         </button>
+        {snapshot.looping && (
+          <button
+            className="exit-loop"
+            tabIndex={-1}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => engine.exitLoop()}
+          >
+            Exit loop (L)
+          </button>
+        )}
         <button
           tabIndex={-1}
           onMouseDown={(e) => e.preventDefault()}
@@ -307,19 +330,25 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
         <div className="show-now">
           <span className="muted small">
             {fired && status !== 'stopped'
-              ? `${fired.number} · ${fired.name}${snapshot.fading ? ' · fading' : ''}`
+              ? `${fired.number} · ${fired.name}${snapshot.fading ? ' · fading' : ''}${snapshot.looping ? ' · looping until exit (L)' : ''}`
               : 'Stopped'}
           </span>
           <Waveform
             trackId={status === 'stopped' ? null : snapshot.trackId}
+            loop={snapshot.looping ? (fired?.loop ?? null) : null}
             position={position}
             seekable={status === 'paused'}
             onSeek={(t) => engine.seek(t)}
           />
         </div>
         <div
-          className={`show-remaining${status === 'playing' && remaining < 10 ? ' is-ending' : ''}`}
+          className={[
+            'show-remaining',
+            status === 'playing' && remaining < 10 && !snapshot.looping ? 'is-ending' : '',
+            snapshot.looping ? 'is-looping' : ''
+          ].join(' ')}
         >
+          {snapshot.looping && <span className="loop-badge">LOOP</span>}
           {status === 'stopped' ? '--:--' : `-${formatTime(remaining)}`}
         </div>
       </footer>

@@ -25,12 +25,37 @@ interface PdfViewerProps {
   initialPage: number
   markers: Marker[]
   scrollRequest: ScrollRequest | null
-  /** When true, clicking a page reports the position instead of doing nothing. */
-  placing: boolean
+  /**
+   * What a click on a page does: 'select' reports clicks on empty page areas, 'point' reports
+   * the clicked position (cues, notes), 'rect' lets the user drag a rectangle (highlights).
+   */
+  tool: ViewerTool
   onMarkerClick(id: string): void
-  onPlace(anchor: Anchor): void
+  onPoint?(anchor: Anchor): void
+  onRect?(page: number, a: Point, b: Point): void
+  onBackgroundClick?(): void
+  /** Extra content drawn on each page (annotations), positioned in % of the page. */
+  renderOverlay?(page: number): React.ReactNode
   onPageChange(page: number): void
   onZoomChange(zoom: number): void
+}
+
+export type ViewerTool = 'select' | 'point' | 'rect' | 'none'
+
+/** Normalized position on a page (0–1). */
+export interface Point {
+  x: number
+  y: number
+}
+
+/** Pointer position relative to the page element under it, normalized 0–1. */
+function pointIn(event: React.PointerEvent | React.MouseEvent): Point {
+  const page = (event.currentTarget as HTMLElement).closest('.pdf-page') ?? event.currentTarget
+  const rect = (page as HTMLElement).getBoundingClientRect()
+  return {
+    x: clamp01((event.clientX - rect.left) / rect.width),
+    y: clamp01((event.clientY - rect.top) / rect.height)
+  }
 }
 
 const PAGE_GAP = 16
@@ -43,7 +68,8 @@ export const MAX_ZOOM = 3
  * near the viewport get a canvas, so long scripts stay light.
  */
 export function PdfViewer(props: PdfViewerProps): React.JSX.Element {
-  const { data, zoom, initialPage, onPageChange, onZoomChange, scrollRequest } = props
+  const { data, zoom, initialPage, onPageChange, onZoomChange, scrollRequest, tool } = props
+  const [drawing, setDrawing] = useState<{ page: number; start: Point; end: Point } | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const [pdf, setPdf] = useState<{ doc: PdfDocument; sizes: PageSize[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -179,7 +205,7 @@ export function PdfViewer(props: PdfViewerProps): React.JSX.Element {
     : 0
 
   return (
-    <div ref={scroller} className={`pdf-viewer${props.placing ? ' is-placing' : ''}`}>
+    <div ref={scroller} className={`pdf-viewer tool-${tool}`}>
       {error && <div className="pdf-message">{error}</div>}
       {!pdf && !error && <div className="pdf-message muted">Loading script…</div>}
       {pdf && (
@@ -200,18 +226,43 @@ export function PdfViewer(props: PdfViewerProps): React.JSX.Element {
                   width: pageWidth,
                   height: pageHeights[i]
                 }}
+                onPointerDown={(event) => {
+                  if (tool !== 'rect' || event.button !== 0) return
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  const start = pointIn(event)
+                  setDrawing({ page, start, end: start })
+                }}
+                onPointerMove={(event) => {
+                  if (drawing?.page !== page) return
+                  setDrawing({ ...drawing, end: pointIn(event) })
+                }}
+                onPointerUp={(event) => {
+                  if (drawing?.page !== page) return
+                  setDrawing(null)
+                  props.onRect?.(page, drawing.start, pointIn(event))
+                }}
                 onClick={(event) => {
-                  if (!props.placing) return
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  props.onPlace({
-                    page,
-                    x: clamp01((event.clientX - rect.left) / rect.width),
-                    y: clamp01((event.clientY - rect.top) / rect.height)
-                  })
+                  if (tool === 'point') props.onPoint?.({ page, ...pointIn(event) })
+                  else if (tool === 'select' && event.target === event.currentTarget.firstChild)
+                    props.onBackgroundClick?.()
                 }}
               >
-                {visible.has(page) && (
+                {visible.has(page) ? (
                   <PageCanvas doc={pdf.doc} page={page} width={pageWidth} size={size} />
+                ) : (
+                  <div className="pdf-canvas" />
+                )}
+                {props.renderOverlay?.(page)}
+                {drawing?.page === page && (
+                  <div
+                    className="draw-preview"
+                    style={{
+                      left: `${Math.min(drawing.start.x, drawing.end.x) * 100}%`,
+                      top: `${Math.min(drawing.start.y, drawing.end.y) * 100}%`,
+                      width: `${Math.abs(drawing.end.x - drawing.start.x) * 100}%`,
+                      height: `${Math.abs(drawing.end.y - drawing.start.y) * 100}%`
+                    }}
+                  />
                 )}
                 {props.markers
                   .filter((m) => m.anchor.page === page)

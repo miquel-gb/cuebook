@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Cue, Session } from '../../../shared/session'
+import { getAudioEngine } from '../audio/AudioEngine'
 import { NumberField, TextField } from './fields'
 
 interface CuePanelProps {
@@ -16,6 +17,51 @@ interface CuePanelProps {
   onDelete(id: string): void
   onPlace(id: string): void
   onDeleteTrack(trackId: string): void
+}
+
+/** Shortest loop accepted, in seconds. */
+const MIN_LOOP = 0.1
+
+/** Vamp settings: off, or a section that repeats until the operator exits it. */
+function LoopFields(props: { cue: Cue; onChange(loop: Cue['loop']): void }): React.JSX.Element {
+  const { cue, onChange } = props
+  const duration = getAudioEngine().getBuffer(cue.trackId)?.duration ?? Infinity
+  return (
+    <div className="loop-fields">
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={cue.loop !== null}
+          onChange={(e) => {
+            if (!e.target.checked) return onChange(null)
+            const from = Math.min(cue.startSeconds, Math.max(0, duration - 1))
+            onChange({ from, to: Math.min(duration, from + 8) })
+          }}
+        />
+        Loop (vamp) until exited
+      </label>
+      {cue.loop && (
+        <div className="field-grid two">
+          <NumberField
+            label="Loop from"
+            suffix="s"
+            min={0}
+            max={cue.loop.to - MIN_LOOP}
+            value={cue.loop.from}
+            onChange={(from) => cue.loop && onChange({ ...cue.loop, from })}
+          />
+          <NumberField
+            label="Loop to"
+            suffix="s"
+            min={cue.loop.from + MIN_LOOP}
+            max={Number.isFinite(duration) ? duration : undefined}
+            value={cue.loop.to}
+            onChange={(to) => cue.loop && onChange({ ...cue.loop, to })}
+          />
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** Audio files in the session, with how many cues use each one. */
@@ -219,6 +265,7 @@ export function CuePanel(props: CuePanelProps): React.JSX.Element {
               onChange={(fadeOutSeconds) => props.onChange(selected.id, { fadeOutSeconds })}
             />
           </div>
+          <LoopFields cue={selected} onChange={(loop) => props.onChange(selected.id, { loop })} />
           <TextField
             label="Note"
             multiline

@@ -1,10 +1,13 @@
 import {
   createPlayhead,
+  loopEngaged,
   pause as pausePlayhead,
   play as playPlayhead,
   positionAt,
   seek as seekPlayhead,
+  setLoop,
   stop as stopPlayhead,
+  type Loop,
   type PlaybackStatus,
   type Playhead
 } from './playhead'
@@ -20,6 +23,8 @@ export interface GoOptions {
   volume?: number
   /** Fade applied to a track that is still playing. Defaults to QUICK_FADE_SECONDS. */
   fadePreviousSeconds?: number
+  /** Vamp: repeat this section until `exitLoop()` is called. */
+  loop?: Loop | null
 }
 
 export interface EngineSnapshot {
@@ -28,6 +33,8 @@ export interface EngineSnapshot {
   duration: number
   volume: number
   fading: boolean
+  /** A vamp is active: the track repeats its loop until it is exited. */
+  looping: boolean
   /** '' = system default output. */
   sinkId: string
   /** The selected output device is no longer present. */
@@ -168,7 +175,11 @@ export class AudioEngine {
     this.trackId = trackId
     this.volume = clampVolume(options.volume ?? 1)
     this.fading = false
-    this.playhead = playPlayhead(createPlayhead(buffer.duration), this.now(), options.from ?? 0)
+    this.playhead = playPlayhead(
+      createPlayhead(buffer.duration, options.loop ?? null),
+      this.now(),
+      options.from ?? 0
+    )
     this.startVoice(buffer, this.playhead.offset)
     this.emit()
   }
@@ -227,6 +238,17 @@ export class AudioEngine {
     this.emit()
   }
 
+  /**
+   * Leaves the vamp: the current pass plays on past the loop end to the rest of the track.
+   * Works while paused too (resuming then plays straight on).
+   */
+  exitLoop(): void {
+    if (!this.playhead.loop) return
+    this.playhead = setLoop(this.playhead, this.now(), null)
+    if (this.voice) this.voice.source.loop = false
+    this.emit()
+  }
+
   /** Cue volume, 0–1. Applies smoothly to the playing voice. */
   setVolume(volume: number): void {
     this.volume = clampVolume(volume)
@@ -272,6 +294,8 @@ export class AudioEngine {
       duration: this.playhead.duration,
       volume: this.volume,
       fading: this.fading,
+      looping:
+        this.playhead.status !== 'stopped' && loopEngaged(this.playhead.loop, this.playhead.offset),
       sinkId: this.sinkId,
       outputLost: this.outputLost,
       error: this.error
@@ -304,6 +328,12 @@ export class AudioEngine {
     gain.connect(this.master)
     const source = this.ctx.createBufferSource()
     source.buffer = buffer
+    const { loop } = this.playhead
+    if (loopEngaged(loop, offset)) {
+      source.loop = true
+      source.loopStart = loop.from
+      source.loopEnd = loop.to
+    }
     source.connect(gain)
     const voice: Voice = { source, gain, buffer }
     source.onended = () => {
