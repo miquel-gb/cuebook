@@ -1,7 +1,7 @@
-import { AudioTestBench } from './components/AudioTestBench'
+import { EditScreen } from './components/EditScreen'
 import { SessionBar } from './components/SessionBar'
 import { SessionsScreen } from './components/SessionsScreen'
-import { useSession, type SessionController } from './session/useSession'
+import { useSession } from './session/useSession'
 
 function App(): React.JSX.Element {
   const controller = useSession()
@@ -25,43 +25,12 @@ function App(): React.JSX.Element {
       )}
       <main className="content">
         {controller.opened ? (
-          <SessionContent controller={controller} />
+          // Remount per session so selection and view state never leak between sessions.
+          <EditScreen key={controller.opened.dir} controller={controller} />
         ) : (
           <SessionsScreen controller={controller} />
         )}
       </main>
-    </div>
-  )
-}
-
-/** Temporary content of an open session until the PDF viewer and cue editor exist. */
-function SessionContent({ controller }: { controller: SessionController }): React.JSX.Element {
-  const { session } = controller.opened!
-
-  const addTracks = async (): Promise<void> => {
-    const result = await window.api.importTracks()
-    if (!result.ok) return controller.reportError(result.error)
-    if (result.value.length === 0) return
-    controller.update((s) => ({ ...s, tracks: [...s.tracks, ...result.value] }))
-  }
-
-  const choosePdf = async (): Promise<void> => {
-    const result = await window.api.importPdf()
-    if (!result.ok) return controller.reportError(result.error)
-    const pdf = result.value
-    if (pdf) controller.update((s) => ({ ...s, pdf }))
-  }
-
-  return (
-    <div className="session-content">
-      <div className="script-row">
-        <span className="muted">Script:</span>
-        <span>{session.pdf ? session.pdf.originalName : 'No PDF yet'}</span>
-        <button onClick={() => void choosePdf()}>
-          {session.pdf ? 'Replace PDF…' : 'Choose PDF…'}
-        </button>
-      </div>
-      <AudioTestBench tracks={session.tracks} onAddTracks={() => void addTracks()} />
     </div>
   )
 }
