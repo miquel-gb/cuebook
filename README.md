@@ -1,6 +1,6 @@
-# cue-script
+# Cuebook
 
-An Electron application with React and TypeScript
+Backing-track player for musical theatre, with cues anchored on the PDF script.
 
 ## Recommended IDE Setup
 

@@ -1,6 +1,6 @@
-# Cue Script: guía de uso
+# Cuebook: guía de uso
 
-Cue Script lanza las pistas de un musical siguiendo el libreto en PDF: cada canción es un *cue* anclado en la página donde entra. El espectáculo se prepara en modo **Edit** y se lanza en modo **Show**, con el botón GO.
+Cuebook lanza las pistas de un musical siguiendo el libreto en PDF: cada canción es un _cue_ anclado en la página donde entra. El espectáculo se prepara en modo **Edit** y se lanza en modo **Show**, con el botón GO.
 
 Los textos de la app están en inglés; aquí aparecen tal cual, en negrita.
 
@@ -13,9 +13,9 @@ Una sesión es una carpeta con el libreto, el audio y los cues de un espectácul
 - **Continuar**: la tarjeta de arriba abre la última sesión que usaste.
 - **Crear**: escribe el nombre en **New session** y pulsa **Create…**; elige dónde guardarla (por defecto `Documentos\MyShows`).
 - **Abrir**: un clic en **Recent** (cada sesión muestra sus cues, pistas, libreto y carpeta; las que ya no existen aparecen como **folder not found** y se quitan con la ×), o **Open folder** para otra carpeta.
-- **Importar**: **Import** abre un `.cueshow` exportado en otro equipo.
+- **Importar**: **Import** abre un `.cuebook` exportado en otro equipo (también los `.cueshow` de versiones anteriores).
 
-Arriba a la derecha están la salida de audio con su botón de prueba y **Manual**, que abre este manual en una ventana aparte (también con F1, salvo en Show). Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cueshow` con todo) y **Sessions** (volver aquí).
+Arriba a la derecha están la salida de audio con su botón de prueba y **Manual**, que abre este manual en una ventana aparte (también con F1, salvo en Show). Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cuebook` con todo) y **Sessions** (volver aquí).
 
 Una sesión se abre siempre en **Edit**, en la página y el cue donde la dejaste. Si el espectáculo cambia respecto a como lo abriste, junto al nombre aparece **Modified since opened** (desaparece si deshaces hasta el estado inicial).
 
@@ -41,14 +41,14 @@ También puedes anotar el libreto: **Note** añade una nota con un clic y **High
 
 **Atajos de teclado en Edit.** Dentro de un campo de texto actúan sobre el texto, como siempre.
 
-| Atajo | Acción |
-| --- | --- |
-| Ctrl+Z | Deshacer (un cambio rápido seguido, como escribir un nombre, cuenta como un paso) |
-| Ctrl+Y o Ctrl+Shift+Z | Rehacer |
-| Ctrl+C / Ctrl+X | Copiar / cortar el cue, la nota o el resaltado seleccionado |
-| Ctrl+V | Pegar: la copia aparece un poco más abajo y el cue recibe el siguiente número |
-| Ctrl+S | Guardar ya (aunque todo se guarda solo) |
-| Supr | Borrar la nota o el resaltado seleccionado |
+| Atajo                 | Acción                                                                            |
+| --------------------- | --------------------------------------------------------------------------------- |
+| Ctrl+Z                | Deshacer (un cambio rápido seguido, como escribir un nombre, cuenta como un paso) |
+| Ctrl+Y o Ctrl+Shift+Z | Rehacer                                                                           |
+| Ctrl+C / Ctrl+X       | Copiar / cortar el cue, la nota o el resaltado seleccionado                       |
+| Ctrl+V                | Pegar: la copia aparece un poco más abajo y el cue recibe el siguiente número     |
+| Ctrl+S                | Guardar ya (aunque todo se guarda solo)                                           |
+| Supr                  | Borrar la nota o el resaltado seleccionado                                        |
 
 ## 3. Ajustar cues y vamps
 
@@ -56,14 +56,14 @@ Al seleccionar un cue, sus propiedades aparecen a la derecha y su forma de onda 
 
 ![Cue 3 con el vamp activado: propiedades a la derecha y la zona Loop en verde sobre la forma de onda](images/edit-cue-vamp.png)
 
-| Campo | Uso |
-| --- | --- |
-| **Number**, **Name** | Identifican el cue en la lista y en el botón GO |
-| **Track** | Pista que suena; una pista puede usarse en varios cues |
-| **Start** | Segundo desde el que empieza |
-| **Volume** | Volumen, de 0 a 100 % |
-| **Fade out** | Segundos de fundido al pulsar Fade (F) en la función |
-| **Note** | Aviso que se ve bajo GO en la función |
+| Campo                | Uso                                                    |
+| -------------------- | ------------------------------------------------------ |
+| **Number**, **Name** | Identifican el cue en la lista y en el botón GO        |
+| **Track**            | Pista que suena; una pista puede usarse en varios cues |
+| **Start**            | Segundo desde el que empieza                           |
+| **Volume**           | Volumen, de 0 a 100 %                                  |
+| **Fade out**         | Segundos de fundido al pulsar Fade (F) en la función   |
+| **Note**             | Aviso que se ve bajo GO en la función                  |
 
 **Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV. En el libreto, los cues con vamp llevan el símbolo **∞** junto al nombre. Mientras un vamp suena, Show muestra el tiempo transcurrido desde el GO (**SINCE GO**) en lugar del tiempo restante.
 
@@ -83,14 +83,14 @@ Pulsa **Show** en la barra superior. En este modo no se puede editar nada, y sie
 
 ![Show con el cue 1 sonando y el cue 2 preparado en el botón GO](images/show-playing.png)
 
-| Tecla | Acción |
-| --- | --- |
-| Espacio | GO |
-| P | Pausa / reanudar |
-| L | Soltar el vamp |
-| F | Fundido con el tiempo del cue |
-| Esc | Fundido rápido y parar |
-| ↑ / ↓ | Cambiar el cue preparado |
+| Tecla   | Acción                        |
+| ------- | ----------------------------- |
+| Espacio | GO                            |
+| P       | Pausa / reanudar              |
+| L       | Soltar el vamp                |
+| F       | Fundido con el tiempo del cue |
+| Esc     | Fundido rápido y parar        |
+| ↑ / ↓   | Cambiar el cue preparado      |
 
 Protecciones:
 
@@ -106,14 +106,14 @@ Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
 
 **Salida de audio.** Se elige en el desplegable (abajo a la derecha en Edit, arriba a la derecha en Show) y la app la recuerda en este ordenador. Si la tarjeta se desconecta aparece un aviso en rojo, y al volver a enchufarla la app la usa de nuevo sola. En otro ordenador hay que elegirla una vez. El botón del altavoz junto al desplegable (y **Test sound** en la comprobación previa) hace sonar un tono de unos 3 s por la izquierda, otro por la derecha y otro por ambos lados (unos 9 s); al pulsarlo otra vez, o con **Esc**, se corta. No funciona mientras suena un cue.
 
-| Si… | Haz esto |
-| --- | --- |
-| La app se cierra de golpe | Reabre la sesión desde **Recent**: vuelve en Edit, sin lanzar nada. En Show, prepara el cue por el que ibas con ↑ ↓ o haciendo clic en él |
-| Lanzas un cue por error | **Esc** lo funde; con **↑** preparas el correcto |
-| Falta un audio o ha cambiado | Vuelve a importarlo en **Tracks** y asigna los cues afectados |
-| La sesión está en OneDrive o Dropbox | Muévela a una carpeta local antes de la función |
-| Aparece **Save failed** | No cierres la app; revisa el espacio en disco o los permisos de la carpeta |
-| La sesión se ha dañado | La app la recupera sola desde la última copia de seguridad |
+| Si…                                  | Haz esto                                                                                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| La app se cierra de golpe            | Reabre la sesión desde **Recent**: vuelve en Edit, sin lanzar nada. En Show, prepara el cue por el que ibas con ↑ ↓ o haciendo clic en él |
+| Lanzas un cue por error              | **Esc** lo funde; con **↑** preparas el correcto                                                                                          |
+| Falta un audio o ha cambiado         | Vuelve a importarlo en **Tracks** y asigna los cues afectados                                                                             |
+| La sesión está en OneDrive o Dropbox | Muévela a una carpeta local antes de la función                                                                                           |
+| Aparece **Save failed**              | No cierres la app; revisa el espacio en disco o los permisos de la carpeta                                                                |
+| La sesión se ha dañado               | La app la recupera sola desde la última copia de seguridad                                                                                |
 
 ## Medidor de nivel
 

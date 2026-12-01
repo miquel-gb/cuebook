@@ -47,7 +47,7 @@ function App(): React.JSX.Element {
       ) : (
         <header className="topbar">
           <AppLogo />
-          <strong>Cue Script</strong>
+          <strong>Cuebook</strong>
           <div className="topbar-actions">
             <OutputSelect />
             <button onClick={() => void window.api.openManual()} title="Open the manual (F1)">

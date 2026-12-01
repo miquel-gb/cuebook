@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type CueScriptApi, type Progress } from '../shared/api'
+import { IPC, type CuebookApi, type Progress } from '../shared/api'
 
-const api: CueScriptApi = {
+const api: CuebookApi = {
   listRecent: () => ipcRenderer.invoke(IPC.listRecent),
   forgetRecent: (dir) => ipcRenderer.invoke(IPC.forgetRecent, dir),
 

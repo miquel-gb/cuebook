@@ -18,6 +18,7 @@ import {
 } from '../shared/api'
 import {
   ARCHIVE_EXTENSION,
+  LEGACY_ARCHIVE_EXTENSIONS,
   StateSchema,
   type Session,
   type SessionState,
@@ -95,7 +96,7 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.closeSession, (e) => {
     if (currentDir) void pruneUnusedMedia(currentDir).catch(() => undefined)
     currentDir = null
-    windowOf(e)?.setTitle('Cue Script')
+    windowOf(e)?.setTitle('Cuebook')
   })
 
   ipcMain.handle(IPC.duplicateSession, (e, newName: string) =>
@@ -112,7 +113,7 @@ export function registerIpc(): void {
           app.getPath('documents'),
           `${dir.split(/[\\/]/).pop()}.${ARCHIVE_EXTENSION}`
         ),
-        filters: [{ name: 'Cue Script session', extensions: [ARCHIVE_EXTENSION] }]
+        filters: [{ name: 'Cuebook session', extensions: [ARCHIVE_EXTENSION] }]
       }
       const { canceled, filePath } = window
         ? await dialog.showSaveDialog(window, options)
@@ -126,7 +127,10 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.importArchive, (e) =>
     attempt(async () => {
       const [archive] = await chooseFiles(e, 'Import session', [
-        { name: 'Cue Script session', extensions: [ARCHIVE_EXTENSION] }
+        {
+          name: 'Cuebook session',
+          extensions: [ARCHIVE_EXTENSION, ...LEGACY_ARCHIVE_EXTENSIONS]
+        }
       ])
       if (!archive) return null
       const parent = await chooseFolder(e, 'Choose where to put the imported session')
@@ -206,7 +210,7 @@ async function activate(e: IpcMainInvokeEvent, opened: OpenedSession): Promise<O
     void pruneUnusedMedia(currentDir).catch(() => undefined)
   currentDir = opened.dir
   await library().addRecent(opened.dir, opened.session.name)
-  windowOf(e)?.setTitle(`${opened.session.name} — Cue Script`)
+  windowOf(e)?.setTitle(`${opened.session.name} — Cuebook`)
   return opened
 }
 

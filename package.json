@@ -1,5 +1,6 @@
 {
-  "name": "cue-script",
+  "name": "cuebook",
+  "productName": "Cuebook",
   "version": "1.0.0",
   "description": "Backing track player for musical theatre, with a linked PDF script",
   "main": "./out/main/index.js",

@@ -9,7 +9,7 @@ import { createSession, saveSession } from './store'
 let root: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'cue-script-library-'))
+  root = await mkdtemp(join(tmpdir(), 'cuebook-library-'))
 })
 
 afterEach(async () => {

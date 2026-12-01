@@ -20,7 +20,7 @@ export function openManual(): void {
     height: 820,
     minWidth: 520,
     minHeight: 400,
-    title: 'Cue Script — manual',
+    title: 'Cuebook — manual',
     backgroundColor: '#0b0b0d',
     autoHideMenuBar: true,
     icon,

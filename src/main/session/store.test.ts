@@ -23,7 +23,7 @@ import {
 let root: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'cue-script-test-'))
+  root = await mkdtemp(join(tmpdir(), 'cuebook-test-'))
 })
 
 afterEach(async () => {

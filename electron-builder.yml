@@ -1,5 +1,5 @@
-appId: com.cuescript.app
-productName: Cue Script
+appId: com.cuebook.app
+productName: Cuebook
 directories:
   buildResources: build
 files:
@@ -12,7 +12,7 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: cue-script
+  executableName: cuebook
   target: nsis
 nsis:
   artifactName: ${name}-${version}-setup.${ext}

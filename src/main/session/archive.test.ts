@@ -11,7 +11,7 @@ import { SessionError, createSession, importTrack, saveSession } from './store'
 let root: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'cue-script-archive-'))
+  root = await mkdtemp(join(tmpdir(), 'cuebook-archive-'))
 })
 
 afterEach(async () => {
@@ -52,7 +52,7 @@ function compressionMethods(path: string): Promise<Record<string, number>> {
 describe('archive', () => {
   it('round-trips a session into a new folder', async () => {
     const dir = await showWithTrack()
-    const archive = join(root, 'show.cueshow')
+    const archive = join(root, 'show.cuebook')
     await exportArchive(dir, archive)
 
     const imported = await importArchive(archive, join(root, 'imported'))
@@ -66,7 +66,7 @@ describe('archive', () => {
 
   it('stores audio uncompressed', async () => {
     const dir = await showWithTrack()
-    const archive = join(root, 'show.cueshow')
+    const archive = join(root, 'show.cuebook')
     await exportArchive(dir, archive)
     const methods = await compressionMethods(archive)
     const audio = Object.keys(methods).find((n) => n.endsWith('.mp3'))!
@@ -75,7 +75,7 @@ describe('archive', () => {
 
   it('never overwrites an existing folder', async () => {
     const dir = await showWithTrack()
-    const archive = join(root, 'show.cueshow')
+    const archive = join(root, 'show.cuebook')
     await exportArchive(dir, archive)
     const first = await importArchive(archive, join(root, 'imported'))
     const second = await importArchive(archive, join(root, 'imported'))
@@ -90,7 +90,7 @@ describe('archive', () => {
     const evilName = '../../evil.mp3'
     const bytes = await zipBuffer({ 'session.json': session, [safeName]: 'x' })
     const patched = Buffer.from(bytes.toString('latin1').replaceAll(safeName, evilName), 'latin1')
-    const archive = join(root, 'evil.cueshow')
+    const archive = join(root, 'evil.cuebook')
     await writeFile(archive, patched)
 
     const parent = join(root, 'imported')
@@ -101,11 +101,11 @@ describe('archive', () => {
 
   it('rejects archives without a valid session', async () => {
     const parent = join(root, 'imported')
-    const noSession = join(root, 'empty.cueshow')
+    const noSession = join(root, 'empty.cuebook')
     await writeFile(noSession, await zipBuffer({ 'readme.txt': 'hi' }))
     await expect(importArchive(noSession, parent)).rejects.toThrow(/no session\.json/)
 
-    const badSession = join(root, 'bad.cueshow')
+    const badSession = join(root, 'bad.cuebook')
     await writeFile(badSession, await zipBuffer({ 'session.json': '{"name": 1}' }))
     await expect(importArchive(badSession, parent)).rejects.toThrow(SessionError)
     expect(await readdir(parent)).toEqual([])
@@ -115,6 +115,6 @@ describe('archive', () => {
     const dir = await showWithTrack()
     const { readdir: list } = await import('node:fs/promises')
     for (const f of await list(join(dir, 'media'))) await removeQuietly(join(dir, 'media', f))
-    await expect(exportArchive(dir, join(root, 'x.cueshow'))).rejects.toThrow(/missing media/)
+    await expect(exportArchive(dir, join(root, 'x.cuebook'))).rejects.toThrow(/missing media/)
   })
 })

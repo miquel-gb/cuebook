@@ -1,7 +1,7 @@
-import type { CueScriptApi } from '../shared/api'
+import type { CuebookApi } from '../shared/api'
 
 declare global {
   interface Window {
-    api: CueScriptApi
+    api: CuebookApi
   }
 }

@@ -48,7 +48,7 @@ export interface RecentSession {
  * the renderer only names files relative to the open session.
  * Methods that show a dialog resolve to `null` when the user cancels.
  */
-export interface CueScriptApi {
+export interface CuebookApi {
   listRecent(): Promise<RecentSession[]>
   forgetRecent(dir: string): Promise<void>
 

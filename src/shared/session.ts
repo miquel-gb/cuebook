@@ -18,7 +18,10 @@ export const MEDIA_DIR = 'media'
 export const BACKUP_DIR = 'backups'
 
 /** Extension of exported session archives (a ZIP of session.json + media/). */
-export const ARCHIVE_EXTENSION = 'cueshow'
+export const ARCHIVE_EXTENSION = 'cuebook'
+
+/** Archives exported before the rename to Cuebook; still importable. */
+export const LEGACY_ARCHIVE_EXTENSIONS = ['cueshow']
 
 const Id = z.string().min(1).max(64)
 

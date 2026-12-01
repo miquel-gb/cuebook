@@ -54,7 +54,7 @@ export function SessionsScreen({
           </div>
         ) : (
           <div className="continue-card is-empty">
-            <strong className="continue-name">Welcome to Cue Script</strong>
+            <strong className="continue-name">Welcome to Cuebook</strong>
             <span className="muted">
               Create a session for your show: a script PDF, its music and the cues.
             </span>
@@ -101,7 +101,7 @@ export function SessionsScreen({
               <ImportIcon />
             </span>
             <strong>Import</strong>
-            <span className="muted small">A .cueshow file</span>
+            <span className="muted small">A .cuebook file</span>
           </button>
         </div>
 
