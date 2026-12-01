@@ -11,6 +11,7 @@ import {
   type PlaybackStatus,
   type Playhead
 } from './playhead'
+import { dbFromLinear, peakOf } from './meter'
 import { listOutputDevices, watchOutputDevices } from './outputDevices'
 
 /** Returns the raw bytes of a track (MP3/WAV). The engine decodes and caches them. */
@@ -57,10 +58,13 @@ const DECLICK_SECONDS = 0.015
 /** Fade used by the panic stop (Esc) and when a new GO replaces a playing track. */
 export const QUICK_FADE_SECONDS = 0.5
 
-/** Output test: three beeps (left, right, both) at about -12 dBFS. */
-const TEST_BEEP_SECONDS = 0.35
-const TEST_BEEP_SPACING = 0.6
+/** Output test: three tones of about 3 s (left, right, both) at about -12 dBFS. */
+const TEST_BEEP_SECONDS = 2.8
+const TEST_BEEP_SPACING = 3
 const TEST_BEEP_LEVEL = 0.25
+
+/** Samples per level reading (about 23 ms at 44.1 kHz: catches every peak at 60 fps). */
+const METER_BLOCK = 1024
 
 type SinkAwareContext = AudioContext & { setSinkId?: (sinkId: string) => Promise<void> }
 
@@ -72,6 +76,8 @@ type SinkAwareContext = AudioContext & { setSinkId?: (sinkId: string) => Promise
 export class AudioEngine {
   private readonly ctx: SinkAwareContext
   private readonly master: GainNode
+  private readonly meters: AnalyserNode[]
+  private readonly meterBuffer: Float32Array<ArrayBuffer>
   private readonly buffers = new Map<string, Promise<AudioBuffer>>()
   private readonly decoded = new Map<string, AudioBuffer>()
   private readonly listeners = new Set<Listener>()
@@ -83,6 +89,8 @@ export class AudioEngine {
   private volume = 1
   private fading = false
   private testing = false
+  /** Ends the running output test early; null when no test runs. */
+  private stopTest: (() => void) | null = null
   /** Clock time of the last GO. */
   private goTime = 0
   private sinkId = ''
@@ -97,7 +105,23 @@ export class AudioEngine {
     this.snapshot = this.buildSnapshot()
     this.ctx = new AudioContext({ latencyHint: 'interactive' })
     this.master = this.ctx.createGain()
+    // Always stereo: mono tracks are spread to both sides (as the output did anyway), so the
+    // level meter sees the same two channels the speakers get.
+    this.master.channelCount = 2
+    this.master.channelCountMode = 'explicit'
+    this.master.channelInterpretation = 'speakers'
     this.master.connect(this.ctx.destination)
+
+    // Level meter tap: the final signal, after cue volume and fades, split into L and R.
+    // Analysers only read; they are not connected onwards and add nothing to the output.
+    const splitter = this.ctx.createChannelSplitter(2)
+    this.master.connect(splitter)
+    this.meters = [this.ctx.createAnalyser(), this.ctx.createAnalyser()]
+    this.meters.forEach((analyser, channel) => {
+      analyser.fftSize = METER_BLOCK
+      splitter.connect(analyser, channel)
+    })
+    this.meterBuffer = new Float32Array(METER_BLOCK)
     this.stopWatchingDevices = watchOutputDevices((devices) => {
       const lost = this.sinkId !== '' && !devices.some((d) => d.id === this.sinkId)
       if (lost !== this.outputLost) {
@@ -228,8 +252,9 @@ export class AudioEngine {
     this.emit()
   }
 
-  /** Immediate stop (with a de-click ramp). */
+  /** Immediate stop (with a de-click ramp). Also ends an output test. */
   stop(): void {
+    this.stopTestTone()
     this.generation++
     this.releaseVoice(DECLICK_SECONDS)
     this.playhead = stopPlayhead(this.playhead)
@@ -261,9 +286,9 @@ export class AudioEngine {
   }
 
   /**
-   * Output check: a short beep on the left, then the right, then both, through the selected
-   * output. Refused while a cue is playing so it can never sound during a show.
-   * Resolves to false when refused.
+   * Output check: a tone of about 3 s on the left, then the right, then both, through the
+   * selected output (about 9 s in all). Refused while a cue is playing so it can never sound
+   * during a show. Resolves when it ends or is stopped; false when refused.
    */
   async playTestTone(): Promise<boolean> {
     if (this.playhead.status === 'playing' || this.testing) return false
@@ -276,14 +301,14 @@ export class AudioEngine {
       { pan: 1, frequency: 660 },
       { pan: 0, frequency: 880 }
     ]
-    beeps.forEach(({ pan, frequency }, i) => {
+    const nodes = beeps.map(({ pan, frequency }, i) => {
       const t = start + i * TEST_BEEP_SPACING
       const osc = this.ctx.createOscillator()
       osc.frequency.value = frequency
       const gain = this.ctx.createGain()
       gain.gain.setValueAtTime(0, t)
-      gain.gain.linearRampToValueAtTime(TEST_BEEP_LEVEL, t + 0.01)
-      gain.gain.setValueAtTime(TEST_BEEP_LEVEL, t + TEST_BEEP_SECONDS - 0.02)
+      gain.gain.linearRampToValueAtTime(TEST_BEEP_LEVEL, t + 0.02)
+      gain.gain.setValueAtTime(TEST_BEEP_LEVEL, t + TEST_BEEP_SECONDS - 0.05)
       gain.gain.linearRampToValueAtTime(0, t + TEST_BEEP_SECONDS)
       const panner = this.ctx.createStereoPanner()
       panner.pan.value = pan
@@ -291,12 +316,38 @@ export class AudioEngine {
       osc.start(t)
       osc.stop(t + TEST_BEEP_SECONDS)
       osc.onended = () => panner.disconnect()
+      return { osc, gain }
     })
     const totalMs = (0.05 + (beeps.length - 1) * TEST_BEEP_SPACING + TEST_BEEP_SECONDS) * 1000
-    await new Promise((resolve) => setTimeout(resolve, totalMs))
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(finish, totalMs)
+      function finish(): void {
+        clearTimeout(timer)
+        resolve()
+      }
+      // Stopping early silences every tone (with a short ramp, no click) and ends the test.
+      this.stopTest = () => {
+        const t = this.now()
+        for (const { osc, gain } of nodes) {
+          rampTo(gain.gain, 0, t, DECLICK_SECONDS)
+          try {
+            osc.stop(t + DECLICK_SECONDS)
+          } catch {
+            // Already finished.
+          }
+        }
+        finish()
+      }
+    })
+    this.stopTest = null
     this.testing = false
     this.emit()
     return true
+  }
+
+  /** Ends the output test early, if it is running. */
+  stopTestTone(): void {
+    this.stopTest?.()
   }
 
   /** Cue volume, 0–1. Applies smoothly to the playing voice. */
@@ -330,6 +381,19 @@ export class AudioEngine {
   /** Current position in seconds. Cheap; call it every animation frame. */
   getPosition(): number {
     return positionAt(this.playhead, this.now())
+  }
+
+  /**
+   * Peak level of the most recent audio block on each output channel, in dBFS ([left, right]).
+   * This is what the app sends to the sound card, after cue volume and fades; anything after
+   * it (Windows volume, interface gain, the desk) is not seen.
+   */
+  readLevels(): [number, number] {
+    const [left, right] = this.meters.map((analyser) => {
+      analyser.getFloatTimeDomainData(this.meterBuffer)
+      return dbFromLinear(peakOf(this.meterBuffer))
+    })
+    return [left, right]
   }
 
   /**

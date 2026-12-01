@@ -10,6 +10,8 @@ export interface Marker {
   label: string
   title: string
   state: MarkerState
+  /** The cue is a vamp (loops until exited). */
+  loop?: boolean
 }
 
 export interface ScrollRequest {
@@ -480,7 +482,7 @@ function CueMarker(props: {
         })
       }}
       title={draggable ? `${marker.title} (drag to move)` : marker.title}
-      aria-label={`Cue ${marker.label}: ${marker.title}`}
+      aria-label={`Cue ${marker.label}: ${marker.title}${marker.loop ? ' (loop)' : ''}`}
       data-cue-id={marker.id}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -496,7 +498,33 @@ function CueMarker(props: {
     >
       <span className="cue-marker-number">{marker.label}</span>
       {marker.title && <span className="cue-marker-name">{marker.title}</span>}
+      {marker.loop && (
+        <>
+          <span className="cue-marker-sep" aria-hidden="true">
+            ·
+          </span>
+          <span className="cue-marker-loop" title="Loops until exited (vamp)">
+            <InfinityIcon />
+          </span>
+        </>
+      )}
     </button>
+  )
+}
+
+/** Infinity sign drawn as a path so it centres on the text line regardless of the font. */
+function InfinityIcon(): React.JSX.Element {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
 

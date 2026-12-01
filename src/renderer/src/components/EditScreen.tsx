@@ -226,6 +226,7 @@ export function EditScreen({ controller }: { controller: SessionController }): R
           anchor: c.anchor,
           label: c.number,
           title: c.name,
+          loop: c.loop !== null,
           state: c.id === selectedId ? 'selected' : c.id === playingCueId ? 'playing' : 'normal'
         })),
     [session.cues, selectedId, playingCueId]

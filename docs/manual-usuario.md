@@ -49,11 +49,11 @@ Al seleccionar un cue, sus propiedades aparecen a la derecha y su forma de onda 
 | **Fade out** | Segundos de fundido al pulsar Fade (F) en la función |
 | **Note** | Aviso que se ve bajo GO en la función |
 
-**Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV. Mientras un vamp suena, Show muestra el tiempo transcurrido desde el GO (**SINCE GO**) en lugar del tiempo restante.
+**Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV. En el libreto, los cues con vamp llevan el símbolo **∞** junto al nombre. Mientras un vamp suena, Show muestra el tiempo transcurrido desde el GO (**SINCE GO**) en lugar del tiempo restante.
 
 **Descanso.** Crea un cue al final del acto con la música del descanso, marca el vamp y pulsa **Whole track** para que se repita la pista entera. Pon un **Fade out** largo (5–8 s). En la función, GO lo lanza, el contador indica cuánto lleva el descanso y, al terminar, **F** lo funde; después GO lanza el acto 2.
 
-**Preescucha.** **Preview** o **Espacio** reproduce el cue con sus ajustes; **Espacio** otra vez pausa y **Esc** para. Un clic en la onda reproduce desde ese punto, el marcador **Start** se arrastra para cambiar el inicio y **Zoom** amplía la onda.
+**Preescucha.** **Preview** o **Espacio** reproduce el cue con sus ajustes; **Espacio** otra vez pausa y **Esc** para. Un clic en la onda reproduce desde ese punto, el marcador **Start** se arrastra para cambiar el inicio y **Zoom** amplía la onda. El medidor de nivel (L/R) junto al tiempo ayuda a igualar volúmenes entre cues.
 
 ## 4. La función (Show)
 
@@ -63,7 +63,7 @@ Pulsa **Show** en la barra superior. En este modo no se puede editar nada.
 
 ![Comprobación previa con el mensaje Everything is ready](images/show-preflight.png)
 
-**Lanzar cues.** El botón GO, en ámbar, muestra el cue preparado y su nota. Al pulsar GO, ese cue suena (en verde en la lista) y el siguiente queda preparado sin lanzarse; el libreto se desplaza hasta él. Abajo se ven la forma de onda y el tiempo restante en grande.
+**Lanzar cues.** El botón GO, en ámbar, muestra el cue preparado y su nota. Al pulsar GO, ese cue suena (en verde en la lista) y el siguiente queda preparado sin lanzarse; el libreto se desplaza hasta él. Abajo se ven la forma de onda, el medidor de nivel (L/R) y el tiempo restante en grande.
 
 ![Show con el cue 1 sonando y el cue 2 preparado en el botón GO](images/show-playing.png)
 
@@ -88,7 +88,7 @@ Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
 
 ## 5. Salida de audio e incidencias
 
-**Salida de audio.** Se elige en el desplegable (abajo a la derecha en Edit, arriba a la derecha en Show) y la app la recuerda en este ordenador. Si la tarjeta se desconecta aparece un aviso en rojo, y al volver a enchufarla la app la usa de nuevo sola. En otro ordenador hay que elegirla una vez. El botón del altavoz junto al desplegable (y **Test sound** en la comprobación previa) hace sonar un pitido por la izquierda, otro por la derecha y otro por ambos lados; no funciona mientras suena un cue.
+**Salida de audio.** Se elige en el desplegable (abajo a la derecha en Edit, arriba a la derecha en Show) y la app la recuerda en este ordenador. Si la tarjeta se desconecta aparece un aviso en rojo, y al volver a enchufarla la app la usa de nuevo sola. En otro ordenador hay que elegirla una vez. El botón del altavoz junto al desplegable (y **Test sound** en la comprobación previa) hace sonar un tono de unos 3 s por la izquierda, otro por la derecha y otro por ambos lados (unos 9 s); al pulsarlo otra vez, o con **Esc**, se corta. No funciona mientras suena un cue.
 
 | Si… | Haz esto |
 | --- | --- |
@@ -98,6 +98,10 @@ Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
 | La sesión está en OneDrive o Dropbox | Muévela a una carpeta local antes de la función |
 | Aparece **Save failed** | No cierres la app; revisa el espacio en disco o los permisos de la carpeta |
 | La sesión se ha dañado | La app la recupera sola desde la última copia de seguridad |
+
+## Medidor de nivel
+
+Muestra lo que la app envía a la tarjeta de sonido, por canal (izquierda y derecha), ya con el volumen del cue y los fundidos: verde, ámbar desde −12 dBFS y rojo desde −3 dBFS. La línea fina marca el pico reciente y la luz del extremo se enciende en rojo unos segundos si la señal satura. No ve lo que ocurre después de la app (volumen de Windows, ganancia de la interfaz, la mesa): no sustituye al medidor de la mesa.
 
 ## Checklist antes de la función
 

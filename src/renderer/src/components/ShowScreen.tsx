@@ -24,6 +24,7 @@ import { AnnotationLayer } from '../pdf/AnnotationLayer'
 import { ExitLoopIcon, FadeIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
 import { PdfViewer, type Marker, type ScrollRequest } from '../pdf/PdfViewer'
 import type { SessionController } from '../session/useSession'
+import { LevelMeter } from './LevelMeter'
 import { TestOutputButton } from './TestOutputButton'
 import { Waveform } from './Waveform'
 
@@ -213,6 +214,7 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
           anchor: c.anchor,
           label: c.number,
           title: c.name,
+          loop: c.loop !== null,
           state: c.id === playingId ? 'playing' : c.id === standbyId ? 'next' : 'normal'
         })),
     [cues, playingId, standbyId]
@@ -340,6 +342,7 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
             onSeek={(t) => engine.seek(t)}
           />
         </div>
+        <LevelMeter orientation="vertical" />
         <div
           className={[
             'show-remaining',

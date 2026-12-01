@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Cue } from '../../../shared/session'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
 import { ExitLoopIcon, FadeIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
+import { LevelMeter } from './LevelMeter'
 import { OutputSelect } from './OutputSelect'
 import { Waveform } from './Waveform'
 
@@ -124,6 +125,7 @@ export function PreviewBar({
         <span className="preview-time">
           {formatTime(active ? position : 0)} / {formatTime(duration)}
         </span>
+        <LevelMeter orientation="horizontal" />
         <OutputSelect />
       </div>
     </footer>

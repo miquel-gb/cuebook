@@ -1239,3 +1239,36 @@ button.small-button {
   color: var(--text-muted);
   margin-top: 4px;
 }
+
+/* Vamp cues: "· ∞" after the name, centred on the same line. */
+.cue-marker-sep {
+  font-weight: 700;
+  opacity: 0.6;
+  margin: 0 -2px;
+}
+
+.cue-marker-loop {
+  display: grid;
+  place-items: center;
+  height: 16px;
+}
+
+.cue-marker-loop svg {
+  display: block;
+}
+
+/* ---- Level meters ---- */
+.level-meter {
+  display: block;
+  flex: none;
+}
+
+.level-meter.is-vertical {
+  width: 22px;
+  height: 64px;
+}
+
+.level-meter.is-horizontal {
+  width: 140px;
+  height: 14px;
+}
