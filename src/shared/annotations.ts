@@ -56,16 +56,25 @@ export function pastedAnnotation(annotation: Annotation, id: string): Annotation
   return moveAnnotation({ ...annotation, id, locked: false }, 0.02, 0.02)
 }
 
-/** Moves an annotation by a normalized offset, keeping it on the page. */
+/**
+ * Moves an annotation by a normalized offset, keeping it on the page. Moving it by hand also
+ * settles any doubt about its position after a script change.
+ */
 export function moveAnnotation(annotation: Annotation, dx: number, dy: number): Annotation {
   if (annotation.type === 'highlight') {
     return {
       ...annotation,
+      review: undefined,
       x: clamp(annotation.x + dx, 0, 1 - annotation.width),
       y: clamp(annotation.y + dy, 0, 1 - annotation.height)
     }
   }
-  return { ...annotation, x: clamp01(annotation.x + dx), y: clamp01(annotation.y + dy) }
+  return {
+    ...annotation,
+    review: undefined,
+    x: clamp01(annotation.x + dx),
+    y: clamp01(annotation.y + dy)
+  }
 }
 
 function clamp(value: number, min: number, max: number): number {

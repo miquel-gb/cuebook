@@ -44,6 +44,10 @@ Cuebook keeps the cue list and the script in one place:
   intermission of unknown length.
 - Annotate the script with notes and highlights. Any item on the script can be locked against
   accidental moves.
+- **Replace the script with a new version** and everything placed on it follows its text: each
+  cue, note and highlight finds its line again (using the lines around it to tell repeated
+  lines apart), even on another page. Items whose text was cut are placed by their neighbours
+  and flagged for checking; the change can be undone in one step.
 - Preview with a zoomable waveform. Drag the start marker and the loop region on it.
 - Undo and redo, plus copy, cut and paste for cues and annotations.
 
@@ -116,7 +120,7 @@ Cuebook keeps the cue list and the script in one place:
   of throwing across the bridge. Long tasks (opening a session, importing, exporting) report
   progress back to the renderer for a progress bar.
 - **Pure core.** Cue ordering, cue numbering, show rules (standby, the GO guard, the pre-show
-  checks), undo history and playhead maths live in `src/shared` and
+  checks), script relocation, undo history and playhead maths live in `src/shared` and
   `src/renderer/src/audio/playhead.ts`. They are plain functions with unit tests and no DOM or
   Electron dependencies.
 - **Audio engine.** One voice at a time, as in a real show. Tracks are decoded once into
@@ -129,6 +133,12 @@ Cuebook keeps the cue list and the script in one place:
 - **State and undo.** `useSession` keeps the session in a synchronous ref and commits changes
   through one function. Undo merges changes made within 1 s of each other (typing a name is one
   step) and keeps up to 100 steps.
+- **Script versions.** When the PDF is replaced, pdf.js reads the text lines of both versions
+  (`pdf/textLines.ts`). `shared/relocate.ts` ties each item to the nearest line of the old
+  script and looks for it in the new one. It scores candidates by character-pair similarity,
+  with the lines before and after as context and a slight pull towards the expected page. An
+  item keeps its offset from the line, so margin cues stay in the margin. `shared/script.ts`
+  applies the result as a single undoable change.
 
 ## Session format
 
@@ -243,6 +253,8 @@ Unit tests (Vitest) cover the pure logic and the file layer:
 - cue ordering, numbering, copy and paste, locking;
 - show rules: standby, the GO guard, the pre-show checks;
 - undo history merging;
+- moving items to a new version of the script: page changes, edited and repeated lines, cut
+  lines, scanned PDFs;
 - playhead and loop maths, meter levels and dB formatting, output-device matching;
 - session store: atomic writes, backups, recovery, BOM-tolerant JSON;
 - archive round-trips and zip-slip rejection;

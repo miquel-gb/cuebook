@@ -1663,3 +1663,64 @@ button.link-button {
 .start {
   overflow-x: hidden;
 }
+
+/* ---- Items placed at a guess after the script PDF was replaced ---- */
+:root {
+  --review: #ff9a4d;
+}
+
+.cue-marker.needs-review {
+  outline: 2px dashed var(--review);
+  outline-offset: 2px;
+}
+
+.note.needs-review,
+.highlight.needs-review {
+  outline: 2px dashed var(--review);
+  outline-offset: 2px;
+}
+
+.review-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--review);
+  color: var(--review);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.review-notice {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px dashed var(--review);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.review-notice button {
+  justify-self: start;
+}
+
+/* "Position is OK" under a selected note or highlight. */
+.review-ok {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-color: var(--review);
+  color: var(--review);
+  background: var(--surface-raised);
+  filter: brightness(calc(1 / var(--pdf-brightness)));
+}
+
+/* Matching a new script with the old one. */
+.script-dialog ul {
+  margin: 0;
+  padding-left: 18px;
+}

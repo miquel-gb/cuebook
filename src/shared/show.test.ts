@@ -76,4 +76,9 @@ describe('checkCues', () => {
     expect(items[1].message).toContain(': 1')
     expect(items[2].message).toContain('Repeated cue numbers: 1')
   })
+
+  it('warns about cues placed at a guess when the script was replaced', () => {
+    const items = checkCues([{ ...cue('a', '4'), review: true }, cue('b', '5')], new Set(['t1']))
+    expect(items).toEqual([{ level: 'warning', message: '1 cue(s) to check on the new script: 4' }])
+  })
 })

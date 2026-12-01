@@ -73,7 +73,9 @@ export const CueSchema = z.object({
   loop: LoopSchema.nullable(),
   note: z.string(),
   /** Fixed on the script: cannot be dragged or moved (default off; older files lack it). */
-  locked: z.boolean().default(false)
+  locked: z.boolean().default(false),
+  /** Placed at a guess when the script PDF was replaced; someone should check it. */
+  review: z.boolean().optional()
 })
 
 export const NoteAnnotationSchema = z.object({
@@ -83,7 +85,9 @@ export const NoteAnnotationSchema = z.object({
   x: Unit,
   y: Unit,
   text: z.string(),
-  locked: z.boolean().default(false)
+  locked: z.boolean().default(false),
+  /** Placed at a guess when the script PDF was replaced; someone should check it. */
+  review: z.boolean().optional()
 })
 
 /** Extend with highlights and zones later by adding members to the union. */
@@ -100,7 +104,9 @@ export const HighlightAnnotationSchema = z
     width: Unit,
     height: Unit,
     color: z.enum(HIGHLIGHT_COLORS),
-    locked: z.boolean().default(false)
+    locked: z.boolean().default(false),
+    /** Placed at a guess when the script PDF was replaced; someone should check it. */
+    review: z.boolean().optional()
   })
   .refine((h) => h.x + h.width <= 1.0001 && h.y + h.height <= 1.0001, 'Must fit on the page')
 

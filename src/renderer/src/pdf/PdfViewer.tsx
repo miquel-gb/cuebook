@@ -14,6 +14,8 @@ export interface Marker {
   loop?: boolean
   /** Fixed on the script: shows a closed padlock and cannot be dragged. */
   locked?: boolean
+  /** Placed at a guess when the script was replaced: drawn with a dashed outline. */
+  review?: boolean
 }
 
 export interface ScrollRequest {
@@ -482,6 +484,7 @@ function CueMarker(props: {
         `is-${marker.state}`,
         draggable ? 'is-draggable' : '',
         marker.locked ? 'is-locked' : '',
+        marker.review ? 'needs-review' : '',
         offset ? 'is-dragging' : ''
       ].join(' ')}
       style={{
@@ -492,11 +495,13 @@ function CueMarker(props: {
         })
       }}
       title={
-        marker.locked && props.onToggleLock
-          ? `${marker.title} (locked)`
-          : draggable
-            ? `${marker.title} (drag to move)`
-            : marker.title
+        marker.review
+          ? `${marker.title} (check its position: the script was replaced)`
+          : marker.locked && props.onToggleLock
+            ? `${marker.title} (locked)`
+            : draggable
+              ? `${marker.title} (drag to move)`
+              : marker.title
       }
       aria-label={`Cue ${marker.label}: ${marker.title}${marker.loop ? ' (loop)' : ''}`}
       data-cue-id={marker.id}

@@ -69,6 +69,13 @@ export function checkCues(cues: Cue[], trackIds: Set<string>): PreflightItem[] {
       message: `${unplaced.length} cue(s) not placed on the script: ${unplaced.map((c) => c.number).join(', ')}`
     })
   }
+  const toCheck = cues.filter((c) => c.review)
+  if (toCheck.length) {
+    items.push({
+      level: 'warning',
+      message: `${toCheck.length} cue(s) to check on the new script: ${toCheck.map((c) => c.number).join(', ')}`
+    })
+  }
   const numbers = new Map<string, number>()
   cues.forEach((c) => numbers.set(c.number, (numbers.get(c.number) ?? 0) + 1))
   const repeated = [...numbers].filter(([, n]) => n > 1).map(([number]) => number)

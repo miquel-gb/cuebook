@@ -77,14 +77,24 @@ export function pastedCue(session: Session, cue: Cue, id: string): Cue | null {
     ...cue.anchor,
     y: Math.min(1, cue.anchor.y + PASTE_OFFSET)
   }
-  return { ...cue, id, number: nextCueNumber(session.cues), anchor, locked: false }
+  return {
+    ...cue,
+    id,
+    number: nextCueNumber(session.cues),
+    anchor,
+    locked: false,
+    review: undefined
+  }
 }
 
 /** Places a cue at a new point of the script; it moves to the matching spot in the running order. */
 export function moveCueTo(session: Session, id: string, anchor: Anchor): Session {
   const cue = session.cues.find((c) => c.id === id)
   // A locked cue stays where it is, whatever asks to move it.
-  return cue && !cue.locked ? addCue(removeCue(session, id), { ...cue, anchor }) : session
+  // Placing it by hand also settles any doubt about its position after a script change.
+  return cue && !cue.locked
+    ? addCue(removeCue(session, id), { ...cue, anchor, review: undefined })
+    : session
 }
 
 /** Moves a cue one step earlier (-1) or later (+1) in the running order. */

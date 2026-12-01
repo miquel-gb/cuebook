@@ -77,6 +77,22 @@ function AnnotationItem(
       />
     ) : null
 
+  // After a script change, an item placed at a guess can be confirmed where it is.
+  const reviewOk =
+    editable && selected && shown.review ? (
+      <button
+        className="review-ok"
+        title="The script was replaced and this was placed at a guess"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          props.onChange?.({ ...shown, review: undefined })
+        }}
+      >
+        Position is OK
+      </button>
+    ) : null
+
   /** Where the annotation ends up for a pointer at this position. */
   const draggedTo = (event: React.PointerEvent): Annotation | null => {
     const d = drag.current
@@ -120,7 +136,8 @@ function AnnotationItem(
           `is-${shown.color}`,
           selected ? 'is-selected' : '',
           editable ? 'is-editable' : '',
-          shown.locked ? 'is-locked' : ''
+          shown.locked ? 'is-locked' : '',
+          editable && shown.review ? 'needs-review' : ''
         ].join(' ')}
         style={{
           left: `${shown.x * 100}%`,
@@ -130,6 +147,7 @@ function AnnotationItem(
         }}
       >
         {lock}
+        {reviewOk}
         {editable && selected && (
           <div className="annotation-tools" onPointerDown={(e) => e.stopPropagation()}>
             {HIGHLIGHT_COLORS.map((color: HighlightColor) => (
@@ -166,11 +184,13 @@ function AnnotationItem(
         'note',
         selected ? 'is-selected' : '',
         editable ? 'is-editable' : '',
-        shown.locked ? 'is-locked' : ''
+        shown.locked ? 'is-locked' : '',
+        editable && shown.review ? 'needs-review' : ''
       ].join(' ')}
       style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%` }}
     >
       {lock}
+      {reviewOk}
       {editable && selected ? (
         <>
           <textarea

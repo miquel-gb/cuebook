@@ -43,6 +43,8 @@ Para corregir: arrastra el círculo del cue a su nuevo sitio (también a otra p�
 
 **Bloquear.** Al pasar el ratón por un cue, una nota o un resaltado aparece un candado; púlsalo para fijarlo en el libreto y evitar moverlo sin querer. Bloqueado se puede seleccionar y editar, pero no arrastrar ni recolocar (el candado cerrado queda visible). Vuelve a pulsarlo para desbloquear.
 
+**Cambiar el libreto.** Cuando llega una versión nueva del PDF, pulsa **Script…** y elígela. Cada cue, nota y resaltado busca en la versión nueva la línea de texto junto a la que estaba (y las de alrededor, para no confundir dos «MARÍA:») y se coloca a la misma distancia de ella, aunque haya cambiado de página. Al terminar, un resumen dice cuántos han encontrado su texto. Los que no (porque esa línea se cortó o se reescribió) quedan junto a las líneas vecinas que sí siguen, con un borde discontinuo naranja y la marca **check** en la lista: muévelos a su sitio o pulsa **Position is OK**. **Undo the change** vuelve al libreto anterior. Si el PDF es un escaneo sin texto, todo se queda en la misma página y posición, marcado para revisar. La comprobación previa de Show avisa de los cues pendientes de revisar.
+
 También puedes anotar el libreto: **Note** añade una nota con un clic y **Highlight** resalta texto arrastrando. Ambas se ven en Show. La pestaña **Tracks** lista el audio y permite borrarlo con **Delete…**.
 
 **Atajos de teclado en Edit.** Dentro de un campo de texto actúan sobre el texto, como siempre.

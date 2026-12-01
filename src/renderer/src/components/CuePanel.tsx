@@ -224,9 +224,15 @@ export function CuePanel(props: CuePanelProps): React.JSX.Element {
                 {cue.name}
                 <span className="muted small">{trackName(cue.trackId)}</span>
               </span>
-              <span className="muted small">
-                {cue.anchor ? `p. ${cue.anchor.page}` : 'not placed'}
-              </span>
+              {cue.review ? (
+                <span className="review-badge" title="Placed at a guess when the script changed">
+                  check
+                </span>
+              ) : (
+                <span className="muted small">
+                  {cue.anchor ? `p. ${cue.anchor.page}` : 'not placed'}
+                </span>
+              )}
             </button>
           </li>
         ))}
@@ -292,6 +298,17 @@ export function CuePanel(props: CuePanelProps): React.JSX.Element {
             value={selected.note}
             onChange={(note) => props.onChange(selected.id, { note })}
           />
+          {selected.review && (
+            <div className="review-notice">
+              <span>
+                The script was replaced and this cue&apos;s text was not found for sure. Check where
+                it is on the script.
+              </span>
+              <button onClick={() => props.onChange(selected.id, { review: undefined })}>
+                Position is OK
+              </button>
+            </div>
+          )}
           <div className="bench-row">
             <button
               onClick={() => props.onPlace(selected.id)}

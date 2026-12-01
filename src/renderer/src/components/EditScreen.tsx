@@ -18,8 +18,10 @@ import {
   removeAnnotation,
   updateAnnotation
 } from '../../../shared/annotations'
+import { replaceScript } from '../../../shared/script'
 import type { Anchor, Annotation, Cue } from '../../../shared/session'
 import { AnnotationLayer } from '../pdf/AnnotationLayer'
+import { extractTextLines } from '../pdf/textLines'
 import { getAudioEngine } from '../audio/AudioEngine'
 import { useAudioEngine } from '../audio/useAudioEngine'
 import { useSessionTrackLoader } from '../audio/useSessionAudio'
@@ -35,6 +37,7 @@ import {
 import type { SessionController } from '../session/useSession'
 import { CuePanel } from './CuePanel'
 import { PreviewBar } from './PreviewBar'
+import { ScriptChangeDialog, type ScriptChangeSummary } from './ScriptChangeDialog'
 
 type Tool = 'select' | 'highlight' | 'note' | 'cue'
 
@@ -286,20 +289,49 @@ export function EditScreen({ controller }: { controller: SessionController }): R
           title: c.name,
           loop: c.loop !== null,
           locked: c.locked,
+          review: c.review,
           state: c.id === selectedId ? 'selected' : c.id === playingCueId ? 'playing' : 'normal'
         })),
     [session.cues, selectedId, playingCueId]
   )
+
+  // Replacing the script: everything placed on the old one follows its text to the new one.
+  const [matching, setMatching] = useState<string | null>(null)
+  const [scriptSummary, setScriptSummary] = useState<ScriptChangeSummary | null>(null)
 
   const choosePdf = async (): Promise<void> => {
     const result = await window.api.importPdf()
     if (!result.ok) return reportError(result.error)
     const pdf = result.value
     if (!pdf) return
-    const hadAnchors = session.pdf && session.cues.some((c) => c.anchor)
-    update((s) => ({ ...s, pdf }))
-    if (hadAnchors)
-      reportError('Script replaced. Check that every cue is still in the right place.')
+    const old = session.pdf
+    const placed = session.cues.some((c) => c.anchor) || session.annotations.length > 0
+    if (!old || !placed) return update((s) => ({ ...s, pdf }))
+
+    setMatching('Reading the current script')
+    try {
+      const [oldBytes, newBytes] = await Promise.all([
+        window.api.readMedia(old.file),
+        window.api.readMedia(pdf.file)
+      ])
+      const before = await extractTextLines(oldBytes, (done, total) =>
+        setMatching(`Reading the current script · page ${done} of ${total}`)
+      )
+      const after = await extractTextLines(newBytes, (done, total) =>
+        setMatching(`Reading the new script · page ${done} of ${total}`)
+      )
+      let summary: ScriptChangeSummary | null = null
+      update((s) => {
+        const { session: next, ...rest } = replaceScript(s, pdf, before, after)
+        summary = rest
+        return next
+      })
+      setScriptSummary(summary)
+    } catch (err) {
+      reportError(`Could not read the scripts to match them: ${(err as Error).message}`)
+    } finally {
+      setMatching(null)
+    }
   }
 
   const addAudio = async (): Promise<void> => {
@@ -438,6 +470,14 @@ export function EditScreen({ controller }: { controller: SessionController }): R
           </div>
         )}
         {hint && <div className="placing-hint">{hint} · Esc to cancel</div>}
+        {matching && (
+          <div className="progress-card" role="status" aria-live="polite">
+            <div className="progress-text">
+              <span className="spinner" aria-hidden="true" />
+              <span>{matching}…</span>
+            </div>
+          </div>
+        )}
       </section>
 
       <CuePanel
@@ -455,6 +495,17 @@ export function EditScreen({ controller }: { controller: SessionController }): R
         onPlace={(id) => setPlacingCueId((current) => (current === id ? null : id))}
         onDeleteTrack={deleteTrack}
       />
+
+      {scriptSummary && (
+        <ScriptChangeDialog
+          summary={scriptSummary}
+          onUndo={() => {
+            undo()
+            setScriptSummary(null)
+          }}
+          onClose={() => setScriptSummary(null)}
+        />
+      )}
 
       <PreviewBar
         cue={selected}
