@@ -41,6 +41,16 @@ jobs:
           npm run typecheck
           npm test
 
+      # electron-builder uploads several files at once and, if no release exists yet, each upload
+      # can create its own draft. Creating the draft first makes every upload use it.
+      - name: Create the draft release
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --title "${GITHUB_REF_NAME#v}" --notes ""
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build the installer and upload it to the draft release
         run: npm run build && npx electron-builder --win --publish always
         env:
