@@ -1272,3 +1272,113 @@ button.small-button {
   width: 140px;
   height: 14px;
 }
+
+/* Show differs from when the session was opened. */
+.modified-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+/* ---- Confirmation dialog ---- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 60%);
+}
+
+.dialog {
+  width: min(420px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 55%);
+}
+
+.dialog h2 {
+  font-size: 18px;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* ---- Padlock on script items (Edit) ---- */
+.lock-toggle {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  /* Undo the page dimming so the icon stays crisp. */
+  filter: brightness(calc(1 / var(--pdf-brightness)));
+}
+
+.lock-toggle:hover {
+  color: var(--text);
+}
+
+.lock-toggle.is-locked {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Cue markers: the padlock sits just left of the number circle. */
+.marker-lock {
+  transform: translate(calc(-14px - 24px), -50%);
+}
+
+.cue-marker:hover + .marker-lock,
+.marker-lock:hover,
+.marker-lock.is-locked {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.marker-lock.is-locked:not(:hover) {
+  opacity: 0.7;
+}
+
+/* Notes and highlights: padlock on the top-left corner. */
+.annotation-lock {
+  top: -11px;
+  left: -11px;
+}
+
+.note.is-editable:hover > .annotation-lock,
+.highlight.is-editable:hover > .annotation-lock,
+.annotation-lock.is-locked {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.annotation-lock.is-locked:not(:hover) {
+  opacity: 0.7;
+}
+
+.note.is-locked.is-editable,
+.highlight.is-locked.is-editable,
+.cue-marker.is-locked {
+  cursor: pointer;
+}

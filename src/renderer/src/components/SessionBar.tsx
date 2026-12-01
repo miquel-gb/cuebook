@@ -55,6 +55,14 @@ export function SessionBar({ controller }: { controller: SessionController }): R
       <header className="topbar">
         <strong>{opened.session.name}</strong>
         <SaveIndicator status={controller.saveStatus} />
+        {controller.modified && (
+          <span
+            className="modified-badge"
+            title="The show differs from when it was opened. Changes are saved automatically; Ctrl+Z undoes them."
+          >
+            Modified since opened
+          </span>
+        )}
         <div className="mode-switch" role="group" aria-label="Mode">
           {(['edit', 'show'] as const).map((mode) => (
             <button
@@ -63,7 +71,7 @@ export function SessionBar({ controller }: { controller: SessionController }): R
               onMouseDown={(e) => e.preventDefault()}
               className={opened.state.mode === mode ? 'is-active' : ''}
               aria-pressed={opened.state.mode === mode}
-              onClick={() => controller.updateState((s) => ({ ...s, mode }))}
+              onClick={() => controller.requestMode(mode)}
             >
               {mode === 'edit' ? 'Edit' : 'Show'}
             </button>

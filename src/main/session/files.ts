@@ -1,7 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { access, mkdir, open, rename, rm } from 'node:fs/promises'
+import { access, mkdir, open, readFile, rename, rm } from 'node:fs/promises'
 import { join, sep } from 'node:path'
+
+/**
+ * Reads and parses a JSON file. Tolerates a UTF-8 byte-order mark, which some Windows editors
+ * add when a file is edited by hand.
+ */
+export async function readJson(path: string): Promise<unknown> {
+  const text = await readFile(path, 'utf8')
+  return JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)
+}
 
 export async function exists(path: string): Promise<boolean> {
   try {

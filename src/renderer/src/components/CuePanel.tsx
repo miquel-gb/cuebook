@@ -293,7 +293,15 @@ export function CuePanel(props: CuePanelProps): React.JSX.Element {
             onChange={(note) => props.onChange(selected.id, { note })}
           />
           <div className="bench-row">
-            <button onClick={() => props.onPlace(selected.id)} disabled={!props.hasScript}>
+            <button
+              onClick={() => props.onPlace(selected.id)}
+              disabled={!props.hasScript || selected.locked}
+              title={
+                selected.locked
+                  ? 'Locked on the script: unlock it with the padlock to move it'
+                  : undefined
+              }
+            >
               {props.placingCueId === selected.id
                 ? 'Click on the script…'
                 : selected.anchor

@@ -68,7 +68,9 @@ export const CueSchema = z.object({
   volume: Unit,
   fadeOutSeconds: Seconds,
   loop: LoopSchema.nullable(),
-  note: z.string()
+  note: z.string(),
+  /** Fixed on the script: cannot be dragged or moved (default off; older files lack it). */
+  locked: z.boolean().default(false)
 })
 
 export const NoteAnnotationSchema = z.object({
@@ -77,7 +79,8 @@ export const NoteAnnotationSchema = z.object({
   page: z.number().int().min(1),
   x: Unit,
   y: Unit,
-  text: z.string()
+  text: z.string(),
+  locked: z.boolean().default(false)
 })
 
 /** Extend with highlights and zones later by adding members to the union. */
@@ -93,7 +96,8 @@ export const HighlightAnnotationSchema = z
     y: Unit,
     width: Unit,
     height: Unit,
-    color: z.enum(HIGHLIGHT_COLORS)
+    color: z.enum(HIGHLIGHT_COLORS),
+    locked: z.boolean().default(false)
   })
   .refine((h) => h.x + h.width <= 1.0001 && h.y + h.height <= 1.0001, 'Must fit on the page')
 

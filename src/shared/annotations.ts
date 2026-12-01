@@ -11,7 +11,7 @@ import type {
 export const MIN_HIGHLIGHT_SIZE = 0.005
 
 export function newNote(id: string, at: Anchor, text = ''): NoteAnnotation {
-  return { id, type: 'note', page: at.page, x: at.x, y: at.y, text }
+  return { id, type: 'note', page: at.page, x: at.x, y: at.y, text, locked: false }
 }
 
 /** Highlight spanning two corners dragged in any direction, or null if it is too small. */
@@ -27,7 +27,7 @@ export function newHighlight(
   const width = clamp01(Math.max(a.x, b.x)) - x
   const height = clamp01(Math.max(a.y, b.y)) - y
   if (width < MIN_HIGHLIGHT_SIZE || height < MIN_HIGHLIGHT_SIZE) return null
-  return { id, type: 'highlight', page, x, y, width, height, color }
+  return { id, type: 'highlight', page, x, y, width, height, color, locked: false }
 }
 
 export function addAnnotation(session: Session, annotation: Annotation): Session {
@@ -49,6 +49,11 @@ export function updateAnnotation(
       a.id === id ? ({ ...a, ...change, id, type: a.type } as Annotation) : a
     )
   }
+}
+
+/** A copy of an annotation to paste: new id, nudged down and right so both stay visible. */
+export function pastedAnnotation(annotation: Annotation, id: string): Annotation {
+  return moveAnnotation({ ...annotation, id, locked: false }, 0.02, 0.02)
 }
 
 /** Moves an annotation by a normalized offset, keeping it on the page. */

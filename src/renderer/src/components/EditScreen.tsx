@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addCue,
   moveCue,
   moveCueTo,
   newCue,
+  pastedCue,
   removeCue,
   removeTrack,
   suggestTrack,
@@ -13,10 +14,11 @@ import {
   addAnnotation,
   newHighlight,
   newNote,
+  pastedAnnotation,
   removeAnnotation,
   updateAnnotation
 } from '../../../shared/annotations'
-import type { Anchor, Cue } from '../../../shared/session'
+import type { Anchor, Annotation, Cue } from '../../../shared/session'
 import { AnnotationLayer } from '../pdf/AnnotationLayer'
 import { getAudioEngine } from '../audio/AudioEngine'
 import { useAudioEngine } from '../audio/useAudioEngine'
@@ -39,7 +41,7 @@ type Tool = 'select' | 'highlight' | 'note' | 'cue'
 /** Edit mode: script in the middle, cues on the right, preview transport at the bottom. */
 export function EditScreen({ controller }: { controller: SessionController }): React.JSX.Element {
   const { session, state } = controller.opened!
-  const { update, updateState, reportError } = controller
+  const { update, updateState, reportError, undo, redo, flush } = controller
   useSessionTrackLoader(session.tracks)
   const { snapshot } = useAudioEngine()
 
@@ -173,6 +175,62 @@ export function EditScreen({ controller }: { controller: SessionController }): R
     if (selectedUsesIt) select(null, false)
   }
 
+  // Editing shortcuts: undo/redo, copy/cut/paste of the selected cue or annotation, save.
+  // Inside a text field the keys keep their usual meaning for the text (except Ctrl+S).
+  const clipboard = useRef<
+    { kind: 'cue'; cue: Cue } | { kind: 'annotation'; annotation: Annotation } | null
+  >(null)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const inField = (event.target as HTMLElement).closest('input, textarea, select') !== null
+      const key = event.code
+      if (key === 'KeyS') {
+        event.preventDefault()
+        void flush()
+        return
+      }
+      if (inField) return
+      const annotation = session.annotations.find((a) => a.id === selectedAnnotationId) ?? null
+      const cue = annotation ? null : (session.cues.find((c) => c.id === selectedId) ?? null)
+
+      if (key === 'KeyZ' && !event.shiftKey) {
+        event.preventDefault()
+        undo()
+      } else if (key === 'KeyY' || (key === 'KeyZ' && event.shiftKey)) {
+        event.preventDefault()
+        redo()
+      } else if ((key === 'KeyC' || key === 'KeyX') && !event.repeat) {
+        if (annotation) clipboard.current = { kind: 'annotation', annotation }
+        else if (cue) clipboard.current = { kind: 'cue', cue }
+        else return
+        event.preventDefault()
+        if (key === 'KeyX') {
+          if (annotation) deleteAnnotation(annotation.id)
+          else if (cue) deleteCue(cue.id)
+        }
+      } else if (key === 'KeyV' && !event.repeat && clipboard.current) {
+        event.preventDefault()
+        const id = crypto.randomUUID().slice(0, 8)
+        const clip = clipboard.current
+        if (clip.kind === 'annotation') {
+          const copy = pastedAnnotation(clip.annotation, id)
+          update((s) => addAnnotation(s, copy))
+          setSelectedAnnotationId(copy.id)
+        } else {
+          const copy = pastedCue(session, clip.cue, id)
+          if (!copy) return reportError('The copied cue uses audio that is not in this session.')
+          update((s) => addCue(s, copy))
+          setSelectedAnnotationId(null)
+          setSelectedId(copy.id)
+          updateState((s) => ({ ...s, lastCueId: copy.id }))
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   // Keyboard: Space preview/pause, arrows move the selection, Esc cancels placing or stops.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -227,6 +285,7 @@ export function EditScreen({ controller }: { controller: SessionController }): R
           label: c.number,
           title: c.name,
           loop: c.loop !== null,
+          locked: c.locked,
           state: c.id === selectedId ? 'selected' : c.id === playingCueId ? 'playing' : 'normal'
         })),
     [session.cues, selectedId, playingCueId]
@@ -334,6 +393,12 @@ export function EditScreen({ controller }: { controller: SessionController }): R
             tool={viewerTool}
             onMarkerClick={(id) => select(id, false)}
             markersDraggable={tool === 'select' && !placingCueId}
+            onMarkerLockToggle={(id) =>
+              update((s) => {
+                const cue = s.cues.find((c) => c.id === id)
+                return cue ? updateCue(s, id, { locked: !cue.locked }) : s
+              })
+            }
             onMarkerMove={(id, anchor) => {
               update((s) => moveCueTo(s, id, anchor))
               select(id, false)
@@ -349,6 +414,12 @@ export function EditScreen({ controller }: { controller: SessionController }): R
                 onSelect={selectAnnotation}
                 onChange={(a) => update((s) => updateAnnotation(s, a.id, a))}
                 onDelete={deleteAnnotation}
+                onToggleLock={(id) =>
+                  update((s) => {
+                    const a = s.annotations.find((x) => x.id === id)
+                    return a ? updateAnnotation(s, id, { locked: !a.locked }) : s
+                  })
+                }
               />
             )}
             onPageChange={onPageChange}

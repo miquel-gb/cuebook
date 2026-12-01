@@ -38,7 +38,8 @@ export function newCue(id: string, session: Session, anchor: Anchor | null, trac
     volume: 1,
     fadeOutSeconds: 0,
     loop: null,
-    note: ''
+    note: '',
+    locked: false
   }
 }
 
@@ -63,10 +64,27 @@ export function removeCue(session: Session, id: string): Session {
   return { ...session, cues: session.cues.filter((c) => c.id !== id) }
 }
 
+/** How far below the original a pasted cue lands (fraction of the page height). */
+export const PASTE_OFFSET = 0.03
+
+/**
+ * A copy of `cue` ready to paste into `session`: new id, next free number, placed slightly
+ * below the original so both stay visible. Null when its track is not in this session.
+ */
+export function pastedCue(session: Session, cue: Cue, id: string): Cue | null {
+  if (!session.tracks.some((t) => t.id === cue.trackId)) return null
+  const anchor = cue.anchor && {
+    ...cue.anchor,
+    y: Math.min(1, cue.anchor.y + PASTE_OFFSET)
+  }
+  return { ...cue, id, number: nextCueNumber(session.cues), anchor, locked: false }
+}
+
 /** Places a cue at a new point of the script; it moves to the matching spot in the running order. */
 export function moveCueTo(session: Session, id: string, anchor: Anchor): Session {
   const cue = session.cues.find((c) => c.id === id)
-  return cue ? addCue(removeCue(session, id), { ...cue, anchor }) : session
+  // A locked cue stays where it is, whatever asks to move it.
+  return cue && !cue.locked ? addCue(removeCue(session, id), { ...cue, anchor }) : session
 }
 
 /** Moves a cue one step earlier (-1) or later (+1) in the running order. */

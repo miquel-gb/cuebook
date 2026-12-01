@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { startOutputPreference } from './audio/outputPreference'
 import { EditScreen } from './components/EditScreen'
+import { LeaveShowDialog } from './components/LeaveShowDialog'
 import { ProgressOverlay } from './components/ProgressOverlay'
 import { SessionBar } from './components/SessionBar'
 import { SessionsScreen } from './components/SessionsScreen'
@@ -42,6 +43,12 @@ function App(): React.JSX.Element {
         </div>
       )}
       <ProgressOverlay />
+      {controller.pendingMode && (
+        <LeaveShowDialog
+          onLeave={controller.confirmModeChange}
+          onStay={controller.cancelModeChange}
+        />
+      )}
       <main className="content">
         {controller.opened ? (
           // Remount per session and mode so view state never leaks between them.

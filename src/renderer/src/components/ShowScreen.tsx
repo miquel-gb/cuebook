@@ -44,16 +44,15 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
   const position = usePlaybackPosition(engine)
   const elapsed = useElapsedSinceGo(engine)
 
-  const [standbyId, setStandbyId] = useState<string | null>(() =>
-    cues.some((c) => c.id === state.lastCueId) ? state.lastCueId : (cues[0]?.id ?? null)
-  )
+  // Show always starts from the top of the running order, whatever is selected in Edit.
+  const [standbyId, setStandbyId] = useState<string | null>(() => cues[0]?.id ?? null)
   const [firedId, setFiredId] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
   const [preflight, setPreflight] = useState<PreflightItem[] | null>(null)
   const [started, setStarted] = useState(false)
   const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(null)
   const [pdfData, setPdfData] = useState<Uint8Array | null>(null)
-  const [initialPage] = useState(state.page)
+  const [initialPage] = useState(() => cues[0]?.anchor?.page ?? 1)
   const guard = useRef(new GoGuard())
 
   const standby = cues.find((c) => c.id === standbyId) ?? null
@@ -136,11 +135,10 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
   const setStandby = useCallback(
     (id: string | null, scroll: boolean) => {
       setStandbyId(id)
-      updateState((s) => ({ ...s, lastCueId: id }))
       const anchor = cues.find((c) => c.id === id)?.anchor
       if (scroll && anchor) setScrollRequest({ anchor, key: Date.now() })
     },
-    [cues, updateState]
+    [cues]
   )
 
   const go = useCallback(() => {
@@ -220,10 +218,8 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
     [cues, playingId, standbyId]
   )
 
-  const onPageChange = useCallback(
-    (page: number) => updateState((s) => (s.page === page ? s : { ...s, page })),
-    [updateState]
-  )
+  // Show does not record its page: Edit restores its own, and Show always starts at cue 1.
+  const onPageChange = useCallback(() => undefined, [])
   const setZoom = useCallback(
     (zoom: number) => updateState((s) => ({ ...s, zoom: Math.round(zoom * 100) / 100 })),
     [updateState]

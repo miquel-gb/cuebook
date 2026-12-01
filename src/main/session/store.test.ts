@@ -173,6 +173,16 @@ describe('openSession', () => {
     })
   })
 
+  it('reads JSON files saved with a byte-order mark (hand-edited on Windows)', async () => {
+    const { dir } = await sessionWithTrack()
+    const session = await readFile(join(dir, 'session.json'), 'utf8')
+    await writeFile(join(dir, 'session.json'), '﻿' + session)
+    await writeFile(join(dir, 'state.json'), '﻿{ "lastCueId": null, "page": 2, "zoom": 1 }')
+    const opened = await openSession(dir)
+    expect(opened.problems.some((p) => p.kind === 'restored-from-backup')).toBe(false)
+    expect(opened.state.page).toBe(2)
+  })
+
   it('falls back to default UI state when state.json is broken', async () => {
     const { dir } = await sessionWithTrack()
     await writeFile(join(dir, 'state.json'), 'garbage')
@@ -202,7 +212,8 @@ describe('saveSession', () => {
           volume: 1,
           fadeOutSeconds: 0,
           loop: null,
-          note: ''
+          note: '',
+          locked: false
         }
       ]
     }

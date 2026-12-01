@@ -12,7 +12,8 @@ const cue = (id: string, number = id, anchored = true, trackId = 't1'): Cue => (
   volume: 1,
   fadeOutSeconds: 0,
   loop: null,
-  note: ''
+  note: '',
+  locked: false
 })
 
 describe('GoGuard', () => {

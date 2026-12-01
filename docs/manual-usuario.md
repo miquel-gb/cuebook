@@ -16,6 +16,8 @@ Una sesión es una carpeta con el libreto, el audio y los cues de un espectácul
 
 Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cueshow` con todo) y **Sessions** (volver aquí).
 
+Una sesión se abre siempre en **Edit**, en la página y el cue donde la dejaste. Si el espectáculo cambia respecto a como lo abriste, junto al nombre aparece **Modified since opened** (desaparece si deshaces hasta el estado inicial).
+
 No hay botón de guardar: cada cambio se guarda solo y el estado se ve junto al nombre (una ruedita con **Saving…** mientras guarda y **All changes saved** al terminar). Solo se guarda la lista de cues y anotaciones (unos KB); el audio y el PDF se copian una vez al importarlos. La app guarda hasta 20 copias de seguridad, y las tareas largas (comprobar el audio al abrir, importar o exportar) muestran una barra de progreso.
 
 ## 2. Preparar el espectáculo (Edit)
@@ -32,7 +34,20 @@ Cada cue nuevo toma la primera pista sin usar y se ordena según su posición en
 
 Para corregir: arrastra el círculo del cue a su nuevo sitio (también a otra página: el libreto se desplaza al acercarte al borde) y se reordena solo en la lista. Las flechas ↑ ↓ cambian el orden a mano y **Delete** lo borra.
 
+**Bloquear.** Al pasar el ratón por un cue, una nota o un resaltado aparece un candado; púlsalo para fijarlo en el libreto y evitar moverlo sin querer. Bloqueado se puede seleccionar y editar, pero no arrastrar ni recolocar (el candado cerrado queda visible). Vuelve a pulsarlo para desbloquear.
+
 También puedes anotar el libreto: **Note** añade una nota con un clic y **Highlight** resalta texto arrastrando. Ambas se ven en Show. La pestaña **Tracks** lista el audio y permite borrarlo con **Delete…**.
+
+**Atajos de teclado en Edit.** Dentro de un campo de texto actúan sobre el texto, como siempre.
+
+| Atajo | Acción |
+| --- | --- |
+| Ctrl+Z | Deshacer (un cambio rápido seguido, como escribir un nombre, cuenta como un paso) |
+| Ctrl+Y o Ctrl+Shift+Z | Rehacer |
+| Ctrl+C / Ctrl+X | Copiar / cortar el cue, la nota o el resaltado seleccionado |
+| Ctrl+V | Pegar: la copia aparece un poco más abajo y el cue recibe el siguiente número |
+| Ctrl+S | Guardar ya (aunque todo se guarda solo) |
+| Supr | Borrar la nota o el resaltado seleccionado |
 
 ## 3. Ajustar cues y vamps
 
@@ -57,7 +72,7 @@ Al seleccionar un cue, sus propiedades aparecen a la derecha y su forma de onda 
 
 ## 4. La función (Show)
 
-Pulsa **Show** en la barra superior. En este modo no se puede editar nada.
+Pulsa **Show** en la barra superior. En este modo no se puede editar nada, y siempre empieza desde el cue 1. Para volver, pulsa **Edit** y confirma con **Leave to Edit**: ninguna tecla confirma (Esc equivale a quedarse) y, si algo suena, se funde.
 
 **Comprobación previa.** Antes de empezar, **Pre-show check** revisa que no falten archivos ni pistas, que la salida de audio esté conectada y que los primeros cues carguen. Pulsa **Start show**; si hay errores, puedes volver con **Back to Edit** o seguir con **Start anyway**. Hasta entonces GO no hace nada.
 
@@ -92,7 +107,7 @@ Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
 
 | Si… | Haz esto |
 | --- | --- |
-| La app se cierra de golpe | Reabre la sesión desde **Recent**: vuelve al mismo cue y página, en pausa y sin lanzar nada |
+| La app se cierra de golpe | Reabre la sesión desde **Recent**: vuelve en Edit, sin lanzar nada. En Show, prepara el cue por el que ibas con ↑ ↓ o haciendo clic en él |
 | Lanzas un cue por error | **Esc** lo funde; con **↑** preparas el correcto |
 | Falta un audio o ha cambiado | Vuelve a importarlo en **Tracks** y asigna los cues afectados |
 | La sesión está en OneDrive o Dropbox | Muévela a una carpeta local antes de la función |

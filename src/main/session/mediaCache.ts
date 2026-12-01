@@ -1,7 +1,7 @@
-import { readFile, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { sha256File, writeFileAtomic } from './files'
+import { readJson, sha256File, writeFileAtomic } from './files'
 
 /**
  * Remembers each media file's SHA-256 together with its size and modification time, so that
@@ -18,9 +18,7 @@ export type MediaCache = z.infer<typeof CacheSchema>
 
 export async function loadMediaCache(dir: string): Promise<MediaCache> {
   try {
-    const parsed = CacheSchema.safeParse(
-      JSON.parse(await readFile(join(dir, MEDIA_CACHE_FILE), 'utf8'))
-    )
+    const parsed = CacheSchema.safeParse(await readJson(join(dir, MEDIA_CACHE_FILE)))
     return parsed.success ? parsed.data : {}
   } catch {
     return {}

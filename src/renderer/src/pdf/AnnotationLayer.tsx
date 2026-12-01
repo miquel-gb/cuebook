@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { moveAnnotation } from '../../../shared/annotations'
 import { HIGHLIGHT_COLORS, type Annotation, type HighlightColor } from '../../../shared/session'
+import { LockToggle } from './PdfViewer'
 
 interface AnnotationLayerProps {
   annotations: Annotation[]
@@ -10,6 +11,8 @@ interface AnnotationLayerProps {
   onSelect?(id: string): void
   onChange?(annotation: Annotation): void
   onDelete?(id: string): void
+  /** Edit mode: padlock on each item to fix it in place. */
+  onToggleLock?(id: string): void
 }
 
 /** Notes and highlights of one page, positioned in % of the page. */
@@ -51,6 +54,8 @@ function AnnotationItem(
     if (!editable || event.button !== 0) return
     if ((event.target as HTMLElement).closest('textarea, button')) return
     event.stopPropagation()
+    props.onSelect?.(annotation.id)
+    if (annotation.locked) return // Locked: can be selected and edited, never dragged.
     const page = (event.currentTarget as HTMLElement).closest('.pdf-page') as HTMLElement
     const rect = page.getBoundingClientRect()
     drag.current = {
@@ -61,8 +66,16 @@ function AnnotationItem(
       moved: false
     }
     event.currentTarget.setPointerCapture(event.pointerId)
-    props.onSelect?.(annotation.id)
   }
+
+  const lock =
+    editable && props.onToggleLock ? (
+      <LockToggle
+        locked={annotation.locked}
+        className="annotation-lock"
+        onToggle={() => props.onToggleLock?.(annotation.id)}
+      />
+    ) : null
 
   /** Where the annotation ends up for a pointer at this position. */
   const draggedTo = (event: React.PointerEvent): Annotation | null => {
@@ -106,7 +119,8 @@ function AnnotationItem(
           'highlight',
           `is-${shown.color}`,
           selected ? 'is-selected' : '',
-          editable ? 'is-editable' : ''
+          editable ? 'is-editable' : '',
+          shown.locked ? 'is-locked' : ''
         ].join(' ')}
         style={{
           left: `${shown.x * 100}%`,
@@ -115,6 +129,7 @@ function AnnotationItem(
           height: `${shown.height * 100}%`
         }}
       >
+        {lock}
         {editable && selected && (
           <div className="annotation-tools" onPointerDown={(e) => e.stopPropagation()}>
             {HIGHLIGHT_COLORS.map((color: HighlightColor) => (
@@ -147,9 +162,15 @@ function AnnotationItem(
   return (
     <div
       {...common}
-      className={['note', selected ? 'is-selected' : '', editable ? 'is-editable' : ''].join(' ')}
+      className={[
+        'note',
+        selected ? 'is-selected' : '',
+        editable ? 'is-editable' : '',
+        shown.locked ? 'is-locked' : ''
+      ].join(' ')}
       style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%` }}
     >
+      {lock}
       {editable && selected ? (
         <>
           <textarea

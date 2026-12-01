@@ -5,12 +5,13 @@ import {
   moveCue,
   moveCueTo,
   newCue,
+  pastedCue,
   nextCueNumber,
   removeTrack,
   suggestTrack,
   updateCue
 } from './cues'
-import { SessionSchema, emptySession, type Anchor, type Session } from './session'
+import { SessionSchema, emptySession, type Anchor, type Cue, type Session } from './session'
 
 const sha = 'a'.repeat(64)
 
@@ -77,6 +78,43 @@ describe('cues', () => {
     expect(s.cues.map((c) => c.id)).toEqual(['a', 'c', 'b'])
     expect(s.cues[2]).toMatchObject({ volume: 0.5, anchor: at(4, 0.1) })
     expect(moveCueTo(s, 'missing', at(1, 0))).toBe(s)
+  })
+
+  it('never moves a locked cue, and pastes copies unlocked', () => {
+    let s = session()
+    s = addCue(s, { ...newCue('a', s, at(1, 0.5), 't1'), locked: true })
+    expect(moveCueTo(s, 'a', at(3, 0.1))).toBe(s)
+    expect(pastedCue(s, s.cues[0], 'b')!.locked).toBe(false)
+  })
+
+  it('reads sessions saved before items could be locked', () => {
+    const s = session()
+    const oldCue: Partial<Cue> = newCue('a', s, at(1, 0.5), 't1')
+    delete oldCue.locked // As written by earlier versions of the app.
+    const parsed = SessionSchema.parse({
+      ...s,
+      cues: [oldCue],
+      annotations: [{ id: 'n', type: 'note', page: 1, x: 0.1, y: 0.1, text: 'old' }]
+    })
+    expect(parsed.cues[0].locked).toBe(false)
+    expect(parsed.annotations[0].locked).toBe(false)
+  })
+
+  it('pastes a copy with a new id and number, just below the original', () => {
+    let s = session()
+    s = addCue(s, { ...newCue('a', s, at(2, 0.5), 't1'), number: '7', volume: 0.4 })
+    const copy = pastedCue(s, s.cues[0], 'b')!
+    expect(copy).toMatchObject({ id: 'b', number: '8', volume: 0.4, trackId: 't1' })
+    expect(copy.anchor).toEqual({ page: 2, x: 0.5, y: 0.53 })
+    s = addCue(s, copy)
+    expect(s.cues.map((c) => c.id)).toEqual(['a', 'b'])
+    expect(SessionSchema.safeParse(s).success).toBe(true)
+  })
+
+  it('refuses to paste a cue whose audio is not in this session', () => {
+    const s = session()
+    const foreign = { ...newCue('x', s, null, 't1'), trackId: 'other-session-track' }
+    expect(pastedCue(s, foreign, 'y')).toBeNull()
   })
 
   it('moves, edits and removes', () => {

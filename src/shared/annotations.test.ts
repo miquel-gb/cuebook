@@ -4,6 +4,7 @@ import {
   moveAnnotation,
   newHighlight,
   newNote,
+  pastedAnnotation,
   removeAnnotation,
   updateAnnotation
 } from './annotations'
@@ -49,6 +50,15 @@ describe('annotations', () => {
     ])
     s = removeAnnotation(s, 'n1')
     expect(s.annotations.map((a) => a.id)).toEqual(['h1'])
+  })
+
+  it('pastes annotations nudged and still on the page', () => {
+    const note = pastedAnnotation(newNote('n', { page: 1, x: 0.2, y: 0.3 }, 'Hi'), 'n2')
+    expect(note).toMatchObject({ id: 'n2', text: 'Hi' })
+    expect(note.x).toBeCloseTo(0.22)
+    const h = newHighlight('h', 1, { x: 0.5, y: 0.97 }, { x: 0.9, y: 1 })!
+    const copy = pastedAnnotation(h, 'h2')
+    expect(copy.type === 'highlight' && copy.y + copy.height).toBeLessThanOrEqual(1)
   })
 
   it('rejects highlights that overflow the page', () => {

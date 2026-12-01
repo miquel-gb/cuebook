@@ -1,9 +1,8 @@
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { RecentSession, SavedOutput } from '../../shared/api'
 import { SESSION_FILE } from '../../shared/session'
-import { exists, writeFileAtomic } from './files'
+import { exists, readJson, writeFileAtomic } from './files'
 
 export const MAX_RECENT = 10
 
@@ -66,7 +65,7 @@ export class SessionLibrary {
 
   private async read(): Promise<Library> {
     try {
-      const parsed = LibrarySchema.safeParse(JSON.parse(await readFile(this.file, 'utf8')))
+      const parsed = LibrarySchema.safeParse(await readJson(this.file))
       if (parsed.success) return parsed.data
     } catch {
       // Missing or unreadable: start fresh.

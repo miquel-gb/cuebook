@@ -12,6 +12,8 @@ export interface Marker {
   state: MarkerState
   /** The cue is a vamp (loops until exited). */
   loop?: boolean
+  /** Fixed on the script: shows a closed padlock and cannot be dragged. */
+  locked?: boolean
 }
 
 export interface ScrollRequest {
@@ -36,6 +38,8 @@ interface PdfViewerProps {
   /** Edit mode: markers can be dragged to a new point, on any page. */
   markersDraggable?: boolean
   onMarkerMove?(id: string, anchor: Anchor): void
+  /** Edit mode: padlock on each marker to fix it in place. */
+  onMarkerLockToggle?(id: string): void
   onPoint?(anchor: Anchor): void
   onRect?(page: number, a: Point, b: Point): void
   onBackgroundClick?(): void
@@ -275,9 +279,12 @@ export function PdfViewer(props: PdfViewerProps): React.JSX.Element {
                     <CueMarker
                       key={m.id}
                       marker={m}
-                      draggable={!!props.markersDraggable}
+                      draggable={!!props.markersDraggable && !m.locked}
                       onClick={() => props.onMarkerClick(m.id)}
                       onMove={(anchor) => props.onMarkerMove?.(m.id, anchor)}
+                      onToggleLock={
+                        props.onMarkerLockToggle && (() => props.onMarkerLockToggle?.(m.id))
+                      }
                     />
                   ))}
                 <span className="pdf-page-number">{page}</span>
@@ -347,6 +354,8 @@ function CueMarker(props: {
   draggable: boolean
   onClick(): void
   onMove(anchor: Anchor): void
+  /** Edit mode: show the padlock and toggle the cue's lock. */
+  onToggleLock?(): void
 }): React.JSX.Element {
   const { marker, draggable } = props
   const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null)
@@ -466,12 +475,13 @@ function CueMarker(props: {
     })
   }
 
-  return (
+  const button = (
     <button
       className={[
         'cue-marker',
         `is-${marker.state}`,
         draggable ? 'is-draggable' : '',
+        marker.locked ? 'is-locked' : '',
         offset ? 'is-dragging' : ''
       ].join(' ')}
       style={{
@@ -481,7 +491,13 @@ function CueMarker(props: {
           transform: `translate(calc(-14px + ${offset.dx}px), calc(-50% + ${offset.dy}px))`
         })
       }}
-      title={draggable ? `${marker.title} (drag to move)` : marker.title}
+      title={
+        marker.locked && props.onToggleLock
+          ? `${marker.title} (locked)`
+          : draggable
+            ? `${marker.title} (drag to move)`
+            : marker.title
+      }
       aria-label={`Cue ${marker.label}: ${marker.title}${marker.loop ? ' (loop)' : ''}`}
       data-cue-id={marker.id}
       onPointerDown={onPointerDown}
@@ -508,6 +524,57 @@ function CueMarker(props: {
           </span>
         </>
       )}
+    </button>
+  )
+
+  if (!props.onToggleLock || offset) return button
+  return (
+    <>
+      {button}
+      <LockToggle
+        locked={!!marker.locked}
+        className="marker-lock"
+        style={{ left: `${marker.anchor.x * 100}%`, top: `${marker.anchor.y * 100}%` }}
+        onToggle={props.onToggleLock}
+      />
+    </>
+  )
+}
+
+/**
+ * Padlock that fixes an item on the script. Shown on hover in Edit (and always, faintly, when
+ * the item is locked). Clicking it never selects or moves the item underneath.
+ */
+export function LockToggle(props: {
+  locked: boolean
+  className?: string
+  style?: React.CSSProperties
+  onToggle(): void
+}): React.JSX.Element {
+  const label = props.locked ? 'Unlock (allow moving)' : 'Lock in place'
+  return (
+    <button
+      className={`lock-toggle ${props.locked ? 'is-locked' : ''} ${props.className ?? ''}`}
+      style={props.style}
+      title={label}
+      aria-label={label}
+      aria-pressed={props.locked}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation()
+        props.onToggle()
+      }}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="4.5" y="10.5" width="15" height="10" rx="2" fill="currentColor" />
+        <path
+          d={props.locked ? 'M8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M8 10.5V7.5a4 4 0 0 1 7.6-1.8'}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+      </svg>
     </button>
   )
 }

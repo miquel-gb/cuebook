@@ -24,6 +24,7 @@ import {
   isCloudSyncedPath,
   isInside,
   makeUniqueDir,
+  readJson,
   randomId,
   renameWithRetry,
   toFolderName,
@@ -98,7 +99,7 @@ export async function saveSession(dir: string, session: Session, now = new Date(
 
 export async function loadState(dir: string): Promise<SessionState> {
   try {
-    const parsed = StateSchema.safeParse(JSON.parse(await readFile(join(dir, STATE_FILE), 'utf8')))
+    const parsed = StateSchema.safeParse(await readJson(join(dir, STATE_FILE)))
     return parsed.success ? parsed.data : DEFAULT_STATE
   } catch {
     return DEFAULT_STATE
@@ -236,7 +237,7 @@ async function newestValidBackup(dir: string): Promise<{ file: string; session: 
 
 async function readSessionFile(path: string): Promise<Session | null> {
   try {
-    const parsed = SessionSchema.safeParse(JSON.parse(await readFile(path, 'utf8')))
+    const parsed = SessionSchema.safeParse(await readJson(path))
     return parsed.success ? parsed.data : null
   } catch {
     return null
