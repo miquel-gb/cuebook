@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { RecentSession, SavedOutput } from '../../shared/api'
-import { SESSION_FILE } from '../../shared/session'
-import { exists, readJson, writeFileAtomic } from './files'
+import { SESSION_FILE, SessionSchema } from '../../shared/session'
+import { exists, isCloudSyncedPath, readJson, writeFileAtomic } from './files'
 
 export const MAX_RECENT = 10
 
@@ -33,11 +33,30 @@ export class SessionLibrary {
     await this.write(library)
   }
 
+  /**
+   * Recent sessions with a few details read from each session.json (a few KB each). Sessions
+   * whose folder has gone are kept and flagged, so the user can see and remove them.
+   */
   async listRecent(): Promise<RecentSession[]> {
     const { recent } = await this.read()
-    const present: RecentSession[] = []
-    for (const entry of recent) if (await exists(join(entry.dir, SESSION_FILE))) present.push(entry)
-    return present
+    return Promise.all(
+      recent.map(async (entry): Promise<RecentSession> => {
+        const file = join(entry.dir, SESSION_FILE)
+        if (!(await exists(file))) return { ...entry, missing: true }
+        const details: RecentSession = { ...entry, cloud: isCloudSyncedPath(entry.dir) }
+        try {
+          const parsed = SessionSchema.safeParse(await readJson(file))
+          if (parsed.success) {
+            details.cueCount = parsed.data.cues.length
+            details.trackCount = parsed.data.tracks.length
+            details.pdfName = parsed.data.pdf?.originalName ?? null
+          }
+        } catch {
+          // Unreadable right now: list it without details; opening it will report why.
+        }
+        return details
+      })
+    )
   }
 
   async addRecent(dir: string, name: string, now = new Date()): Promise<void> {

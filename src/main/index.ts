@@ -1,7 +1,9 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset'
 import { flushBeforeClose, registerIpc } from './ipc'
+import { closeManual } from './manual'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -13,6 +15,7 @@ function createWindow(): void {
     title: 'Cue Script',
     show: false,
     autoHideMenuBar: true,
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true
@@ -20,6 +23,8 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  // The manual window must not keep the app alive after the main window has gone.
+  mainWindow.on('closed', closeManual)
   // The main process sets the title (session name); ignore the page's <title>.
   mainWindow.on('page-title-updated', (event) => event.preventDefault())
   flushBeforeClose(mainWindow)

@@ -10,11 +10,12 @@ Una sesión es una carpeta con el libreto, el audio y los cues de un espectácul
 
 ![Pantalla Sessions con el campo para el nombre, los botones Open folder e Import archive, y la lista Recent](images/sessions.png)
 
-- **Crear**: escribe el nombre y pulsa **Create…**; elige dónde guardarla (por defecto `Documentos\MyShows`).
-- **Abrir**: un clic en **Recent**, o **Open folder…** para otra carpeta.
-- **Importar**: **Import archive…** abre un `.cueshow` exportado en otro equipo.
+- **Continuar**: la tarjeta de arriba abre la última sesión que usaste.
+- **Crear**: escribe el nombre en **New session** y pulsa **Create…**; elige dónde guardarla (por defecto `Documentos\MyShows`).
+- **Abrir**: un clic en **Recent** (cada sesión muestra sus cues, pistas, libreto y carpeta; las que ya no existen aparecen como **folder not found** y se quitan con la ×), o **Open folder** para otra carpeta.
+- **Importar**: **Import** abre un `.cueshow` exportado en otro equipo.
 
-Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cueshow` con todo) y **Sessions** (volver aquí).
+Arriba a la derecha están la salida de audio con su botón de prueba y **Manual**, que abre este manual en una ventana aparte (también con F1, salvo en Show). Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cueshow` con todo) y **Sessions** (volver aquí).
 
 Una sesión se abre siempre en **Edit**, en la página y el cue donde la dejaste. Si el espectáculo cambia respecto a como lo abriste, junto al nombre aparece **Modified since opened** (desaparece si deshaces hasta el estado inicial).
 

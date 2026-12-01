@@ -23,6 +23,7 @@ import {
   type SessionState,
   type Track
 } from '../shared/session'
+import { openManual } from './manual'
 import { exportArchive, importArchive } from './session/archive'
 import { SessionLibrary } from './session/library'
 import {
@@ -63,6 +64,8 @@ export function registerIpc(): void {
       withProgress(e, async (report) => (await openSession(requireSession(), report)).problems)
     )
   )
+
+  ipcMain.handle(IPC.openManual, () => openManual())
 
   ipcMain.handle(IPC.getAudioOutput, () => library().audioOutput())
   ipcMain.handle(IPC.setAudioOutput, (_e, output: SavedOutput | null) =>

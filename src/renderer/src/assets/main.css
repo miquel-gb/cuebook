@@ -1422,3 +1422,241 @@ button.small-button {
 .level-readout[data-zone='hot'] {
   color: var(--danger);
 }
+
+/* ---- Start screen ---- */
+.app-logo {
+  display: block;
+  flex: none;
+}
+
+.start {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 28px;
+  padding: 28px 32px;
+  overflow-y: auto;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.start-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.continue-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.continue-card.is-empty {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.continue-label {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.continue-name {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.continue-card button {
+  margin-top: 10px;
+  padding: 8px 22px;
+}
+
+.action-cards {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 12px;
+}
+
+.action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  color: var(--text);
+}
+
+button.action-card:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.action-card input {
+  margin-top: 2px;
+}
+
+.action-card button {
+  align-self: stretch;
+}
+
+.action-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.tips-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.tips-card strong {
+  color: var(--text);
+}
+
+.tips-card ul {
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+}
+
+button.link-button {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.start-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recent-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recent-header h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.recent-filter {
+  margin-left: auto;
+  max-width: 200px;
+}
+
+.recent-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.recent-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recent-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.recent-row:not(:disabled):hover {
+  border-color: var(--text-muted);
+}
+
+.recent-list li.is-missing .recent-row {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.recent-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recent-top strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-top > :last-child {
+  margin-left: auto;
+  flex: none;
+}
+
+.recent-details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.badge.is-warning {
+  color: var(--accent);
+}
+
+.badge.is-danger {
+  color: var(--danger);
+}
+
+/* Long paths must never widen the recent column: rows shrink and truncate instead. */
+.recent-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.recent-list li {
+  min-width: 0;
+}
+
+.start {
+  overflow-x: hidden;
+}

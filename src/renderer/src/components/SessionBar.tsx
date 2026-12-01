@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SessionProblem } from '../../../shared/session'
 import type { SaveStatus, SessionController } from '../session/useSession'
+import { AppLogo } from './AppLogo'
 import { NameForm } from './NameForm'
 import { OutputSelect } from './OutputSelect'
 
@@ -53,6 +54,7 @@ export function SessionBar({ controller }: { controller: SessionController }): R
   return (
     <>
       <header className="topbar">
+        <AppLogo />
         <strong>{opened.session.name}</strong>
         <SaveIndicator status={controller.saveStatus} />
         {controller.modified && (
@@ -129,6 +131,9 @@ function EditActions(props: {
         <button onClick={() => setDuplicating(true)}>Duplicate…</button>
       )}
       <button onClick={props.onExport}>Export…</button>
+      <button onClick={() => void window.api.openManual()} title="Open the manual (F1)">
+        Manual
+      </button>
       <button onClick={() => void controller.close()}>Sessions</button>
     </>
   )

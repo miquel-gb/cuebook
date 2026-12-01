@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { startOutputPreference } from './audio/outputPreference'
+import { AppLogo } from './components/AppLogo'
 import { EditScreen } from './components/EditScreen'
+import { OutputSelect } from './components/OutputSelect'
 import { LeaveShowDialog } from './components/LeaveShowDialog'
 import { ProgressOverlay } from './components/ProgressOverlay'
 import { SessionBar } from './components/SessionBar'
@@ -25,13 +27,33 @@ function App(): React.JSX.Element {
     }
   }, [])
 
+  // F1 opens the manual in its own window, except in Show: a new window would take the
+  // keyboard focus, and Space must always reach GO during a performance.
+  const inShow = controller.opened?.state.mode === 'show'
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.code !== 'F1' || inShow) return
+      event.preventDefault()
+      void window.api.openManual()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [inShow])
+
   return (
     <div className="app">
       {controller.opened ? (
         <SessionBar controller={controller} />
       ) : (
         <header className="topbar">
+          <AppLogo />
           <strong>Cue Script</strong>
+          <div className="topbar-actions">
+            <OutputSelect />
+            <button onClick={() => void window.api.openManual()} title="Open the manual (F1)">
+              Manual
+            </button>
+          </div>
         </header>
       )}
       {controller.error && (

@@ -33,6 +33,14 @@ export interface RecentSession {
   name: string
   /** ISO date. */
   openedAt: string
+  /** The folder or its session.json is gone. */
+  missing?: boolean
+  /** The folder is synced by a cloud client (OneDrive, Dropbox…). */
+  cloud?: boolean
+  cueCount?: number
+  trackCount?: number
+  /** Original name of the script PDF, if any. */
+  pdfName?: string | null
 }
 
 /**
@@ -60,6 +68,9 @@ export interface CueScriptApi {
   readMedia(file: string): Promise<Uint8Array>
   /** Re-checks that every media file exists and is unchanged. */
   checkMedia(): Promise<Result<SessionProblem[]>>
+
+  /** Opens the user manual in its own window (or brings it to the front). */
+  openManual(): Promise<void>
 
   /** Keeps the display awake while in Show mode. */
   setShowMode(on: boolean): Promise<void>
@@ -91,6 +102,7 @@ export const IPC = {
   readMedia: 'media:read',
   checkMedia: 'media:check',
   setShowMode: 'app:set-show-mode',
+  openManual: 'app:open-manual',
   getAudioOutput: 'settings:get-audio-output',
   setAudioOutput: 'settings:set-audio-output',
   progress: 'app:progress',

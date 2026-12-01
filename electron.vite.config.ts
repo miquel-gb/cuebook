@@ -11,6 +11,15 @@ export default defineConfig({
         '@renderer': resolve('src/renderer/src')
       }
     },
-    plugins: [react()]
+    plugins: [react()],
+    build: {
+      rollupOptions: {
+        // Two pages: the app itself and the user manual, shown in its own window.
+        input: {
+          index: resolve('src/renderer/index.html'),
+          manual: resolve('src/renderer/manual.html')
+        }
+      }
+    }
   }
 })

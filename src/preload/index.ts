@@ -20,6 +20,7 @@ const api: CueScriptApi = {
   readMedia: (file) => ipcRenderer.invoke(IPC.readMedia, file),
   checkMedia: () => ipcRenderer.invoke(IPC.checkMedia),
   setShowMode: (on) => ipcRenderer.invoke(IPC.setShowMode, on),
+  openManual: () => ipcRenderer.invoke(IPC.openManual),
   getAudioOutput: () => ipcRenderer.invoke(IPC.getAudioOutput),
   setAudioOutput: (output) => ipcRenderer.invoke(IPC.setAudioOutput, output),
 
