@@ -1,6 +1,7 @@
 import { createWriteStream } from 'node:fs'
-import { mkdir, rm } from 'node:fs/promises'
+import { mkdir, rm, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
+import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import yauzl, { type Entry, type ZipFile as ReadZip } from 'yauzl'
 import yazl from 'yazl'
@@ -20,17 +21,27 @@ import {
   renameWithRetry,
   toFolderName
 } from './files'
+import type { ProgressFn } from '../../shared/api'
 import { SessionError, openSession, saveState, type OpenedSession } from './store'
 
 /**
  * Writes `session.json` + referenced media into a ZIP. Audio is stored uncompressed (MP3/WAV
  * gain nothing from deflate and stored entries are faster to write and read).
  */
-export async function exportArchive(dir: string, outFile: string): Promise<void> {
-  const { session } = await openSession(dir)
+export async function exportArchive(
+  dir: string,
+  outFile: string,
+  onProgress?: ProgressFn
+): Promise<void> {
+  const { session } = await openSession(dir, onProgress)
   const files = referencedMedia(session)
   const missing: string[] = []
-  for (const file of files) if (!(await exists(join(dir, file)))) missing.push(file)
+  let totalBytes = 0
+  for (const file of files) {
+    const info = await stat(join(dir, file)).catch(() => null)
+    if (info) totalBytes += info.size
+    else missing.push(file)
+  }
   if (missing.length) throw new SessionError(`Cannot export, missing media: ${missing.join(', ')}`)
 
   const zip = new yazl.ZipFile()
@@ -38,9 +49,26 @@ export async function exportArchive(dir: string, outFile: string): Promise<void>
   for (const file of files) zip.addFile(join(dir, file), file, { compress: false })
   zip.end()
 
+  // Progress in megabytes written (the archive is about the size of the media).
+  const MB = 1024 * 1024
+  const total = Math.max(1, Math.ceil(totalBytes / MB))
+  let written = 0
+  let reported = -1
+  const counter = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      written += chunk.length
+      const done = Math.min(total, Math.floor(written / MB))
+      if (done !== reported) {
+        reported = done
+        onProgress?.({ task: 'Exporting session', done, total })
+      }
+      callback(null, chunk)
+    }
+  })
+
   const tmp = `${outFile}.tmp`
   try {
-    await pipeline(zip.outputStream, createWriteStream(tmp))
+    await pipeline(zip.outputStream, counter, createWriteStream(tmp))
     await renameWithRetry(tmp, outFile)
   } catch (err) {
     await removeQuietly(tmp)
@@ -55,15 +83,17 @@ export async function exportArchive(dir: string, outFile: string): Promise<void>
  */
 export async function importArchive(
   archivePath: string,
-  parentDir: string
+  parentDir: string,
+  onProgress?: ProgressFn
 ): Promise<OpenedSession> {
   const staging = await makeUniqueDir(parentDir, `.importing-${randomId()}`)
   try {
-    await extractInto(archivePath, staging)
+    await extractInto(archivePath, staging, onProgress)
     if (!(await exists(join(staging, SESSION_FILE)))) {
       throw new SessionError(`Not a session archive: no ${SESSION_FILE} inside`)
     }
-    const { session } = await openSession(staging) // Validates the JSON.
+    // Validates the JSON and fingerprints the media once (the cache moves with the folder).
+    const { session } = await openSession(staging, onProgress)
     await mkdir(join(staging, BACKUP_DIR), { recursive: true })
     await saveState(staging, DEFAULT_STATE)
 
@@ -78,10 +108,17 @@ export async function importArchive(
   }
 }
 
-async function extractInto(archivePath: string, destination: string): Promise<void> {
+async function extractInto(
+  archivePath: string,
+  destination: string,
+  onProgress?: ProgressFn
+): Promise<void> {
   const zip = await openZip(archivePath)
+  const total = zip.entryCount
+  let done = 0
   try {
     for await (const entry of entries(zip)) {
+      onProgress?.({ task: 'Importing session', done: done++, total })
       const name = entry.fileName
       if (name.endsWith('/')) continue // Directory entry.
       const allowed = name === SESSION_FILE || MediaPath.safeParse(name).success

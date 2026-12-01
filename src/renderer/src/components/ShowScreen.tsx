@@ -12,12 +12,19 @@ import {
 import { QUICK_FADE_SECONDS, getAudioEngine } from '../audio/AudioEngine'
 import { findSavedDevice, listOutputDevices } from '../audio/outputDevices'
 import { getOutputPreference } from '../audio/outputPreference'
-import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
+import {
+  formatClock,
+  formatTime,
+  useAudioEngine,
+  useElapsedSinceGo,
+  usePlaybackPosition
+} from '../audio/useAudioEngine'
 import { useSessionTrackLoader } from '../audio/useSessionAudio'
 import { AnnotationLayer } from '../pdf/AnnotationLayer'
 import { ExitLoopIcon, FadeIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
 import { PdfViewer, type Marker, type ScrollRequest } from '../pdf/PdfViewer'
 import type { SessionController } from '../session/useSession'
+import { TestOutputButton } from './TestOutputButton'
 import { Waveform } from './Waveform'
 
 /** Fade used by the Fade button when the cue has no fade time of its own. */
@@ -34,6 +41,7 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
   useSessionTrackLoader(session.tracks)
   const { engine, snapshot } = useAudioEngine()
   const position = usePlaybackPosition(engine)
+  const elapsed = useElapsedSinceGo(engine)
 
   const [standbyId, setStandbyId] = useState<string | null>(() =>
     cues.some((c) => c.id === state.lastCueId) ? state.lastCueId : (cues[0]?.id ?? null)
@@ -340,7 +348,17 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
           ].join(' ')}
         >
           {snapshot.looping && <span className="loop-badge">LOOP</span>}
-          {status === 'stopped' ? '--:--' : `-${formatTime(remaining)}`}
+          {status === 'stopped' ? (
+            '--:--'
+          ) : snapshot.looping ? (
+            // A vamp has no meaningful "time left": show how long it has been running.
+            <span className="loop-elapsed" title="Time since GO">
+              {formatClock(elapsed)}
+              <small>SINCE GO</small>
+            </span>
+          ) : (
+            `-${formatTime(remaining)}`
+          )}
         </div>
       </footer>
 
@@ -376,6 +394,7 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
               <button onClick={() => updateState((s) => ({ ...s, mode: 'edit' }))}>
                 Back to Edit
               </button>
+              <TestOutputButton withLabel />
             </div>
           </div>
         </div>

@@ -35,6 +35,8 @@ export interface EngineSnapshot {
   fading: boolean
   /** A vamp is active: the track repeats its loop until it is exited. */
   looping: boolean
+  /** The output test beeps are sounding. */
+  testing: boolean
   /** '' = system default output. */
   sinkId: string
   /** The selected output device is no longer present. */
@@ -54,6 +56,11 @@ interface Voice {
 const DECLICK_SECONDS = 0.015
 /** Fade used by the panic stop (Esc) and when a new GO replaces a playing track. */
 export const QUICK_FADE_SECONDS = 0.5
+
+/** Output test: three beeps (left, right, both) at about -12 dBFS. */
+const TEST_BEEP_SECONDS = 0.35
+const TEST_BEEP_SPACING = 0.6
+const TEST_BEEP_LEVEL = 0.25
 
 type SinkAwareContext = AudioContext & { setSinkId?: (sinkId: string) => Promise<void> }
 
@@ -75,6 +82,9 @@ export class AudioEngine {
   private trackId: string | null = null
   private volume = 1
   private fading = false
+  private testing = false
+  /** Clock time of the last GO. */
+  private goTime = 0
   private sinkId = ''
   private outputLost = false
   private error: string | null = null
@@ -173,6 +183,7 @@ export class AudioEngine {
     )
     this.releaseVoice(this.playhead.status === 'playing' ? fadePrevious : DECLICK_SECONDS)
     this.trackId = trackId
+    this.goTime = this.now()
     this.volume = clampVolume(options.volume ?? 1)
     this.fading = false
     this.playhead = playPlayhead(
@@ -249,6 +260,45 @@ export class AudioEngine {
     this.emit()
   }
 
+  /**
+   * Output check: a short beep on the left, then the right, then both, through the selected
+   * output. Refused while a cue is playing so it can never sound during a show.
+   * Resolves to false when refused.
+   */
+  async playTestTone(): Promise<boolean> {
+    if (this.playhead.status === 'playing' || this.testing) return false
+    if (this.ctx.state !== 'running') await this.ctx.resume()
+    this.testing = true
+    this.emit()
+    const start = this.now() + 0.05
+    const beeps = [
+      { pan: -1, frequency: 660 },
+      { pan: 1, frequency: 660 },
+      { pan: 0, frequency: 880 }
+    ]
+    beeps.forEach(({ pan, frequency }, i) => {
+      const t = start + i * TEST_BEEP_SPACING
+      const osc = this.ctx.createOscillator()
+      osc.frequency.value = frequency
+      const gain = this.ctx.createGain()
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.linearRampToValueAtTime(TEST_BEEP_LEVEL, t + 0.01)
+      gain.gain.setValueAtTime(TEST_BEEP_LEVEL, t + TEST_BEEP_SECONDS - 0.02)
+      gain.gain.linearRampToValueAtTime(0, t + TEST_BEEP_SECONDS)
+      const panner = this.ctx.createStereoPanner()
+      panner.pan.value = pan
+      osc.connect(gain).connect(panner).connect(this.master)
+      osc.start(t)
+      osc.stop(t + TEST_BEEP_SECONDS)
+      osc.onended = () => panner.disconnect()
+    })
+    const totalMs = (0.05 + (beeps.length - 1) * TEST_BEEP_SPACING + TEST_BEEP_SECONDS) * 1000
+    await new Promise((resolve) => setTimeout(resolve, totalMs))
+    this.testing = false
+    this.emit()
+    return true
+  }
+
   /** Cue volume, 0–1. Applies smoothly to the playing voice. */
   setVolume(volume: number): void {
     this.volume = clampVolume(volume)
@@ -282,6 +332,14 @@ export class AudioEngine {
     return positionAt(this.playhead, this.now())
   }
 
+  /**
+   * Seconds since the last GO, in real time (pauses included). For a vamp this is how long
+   * the section has been running, e.g. how long the intermission has lasted.
+   */
+  getElapsedSinceGo(): number {
+    return this.playhead.status === 'stopped' ? 0 : this.now() - this.goTime
+  }
+
   /** Immutable state; the same object is returned until something changes. */
   getSnapshot(): EngineSnapshot {
     return this.snapshot
@@ -296,6 +354,7 @@ export class AudioEngine {
       fading: this.fading,
       looping:
         this.playhead.status !== 'stopped' && loopEngaged(this.playhead.loop, this.playhead.offset),
+      testing: this.testing,
       sinkId: this.sinkId,
       outputLost: this.outputLost,
       error: this.error

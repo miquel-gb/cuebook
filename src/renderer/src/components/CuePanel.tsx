@@ -26,20 +26,40 @@ const MIN_LOOP = 0.1
 function LoopFields(props: { cue: Cue; onChange(loop: Cue['loop']): void }): React.JSX.Element {
   const { cue, onChange } = props
   const duration = getAudioEngine().getBuffer(cue.trackId)?.duration ?? Infinity
+
+  /** Loops the entire track, e.g. intermission music that repeats until it is faded out. */
+  const loopWholeTrack = async (): Promise<void> => {
+    try {
+      const buffer = await getAudioEngine().load(cue.trackId)
+      onChange({ from: 0, to: Math.floor(buffer.duration * 100) / 100 })
+    } catch {
+      // Track not readable: the preview bar already reports it.
+    }
+  }
+
   return (
     <div className="loop-fields">
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={cue.loop !== null}
-          onChange={(e) => {
-            if (!e.target.checked) return onChange(null)
-            const from = Math.min(cue.startSeconds, Math.max(0, duration - 1))
-            onChange({ from, to: Math.min(duration, from + 8) })
-          }}
-        />
-        Loop (vamp) until exited
-      </label>
+      <div className="loop-row">
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={cue.loop !== null}
+            onChange={(e) => {
+              if (!e.target.checked) return onChange(null)
+              const from = Math.min(cue.startSeconds, Math.max(0, duration - 1))
+              onChange({ from, to: Math.min(duration, from + 8) })
+            }}
+          />
+          Loop (vamp) until exited
+        </label>
+        <button
+          className="small-button"
+          title="Repeat the entire track (e.g. intermission music)"
+          onClick={() => void loopWholeTrack()}
+        >
+          Whole track
+        </button>
+      </div>
       {cue.loop && (
         <div className="field-grid two">
           <NumberField

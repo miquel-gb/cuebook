@@ -58,6 +58,17 @@ export function FadeIcon(props: IconProps): React.JSX.Element {
   )
 }
 
+/** Speaker with sound waves: test the audio output. */
+export function SpeakerIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Svg {...props}>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+      <path d="M15.5 9a4 4 0 0 1 0 6" />
+      <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+    </Svg>
+  )
+}
+
 /** Loop arrows struck through: leave the vamp. */
 export function ExitLoopIcon(props: IconProps): React.JSX.Element {
   return (

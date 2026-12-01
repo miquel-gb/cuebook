@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { startOutputPreference } from './audio/outputPreference'
 import { EditScreen } from './components/EditScreen'
+import { ProgressOverlay } from './components/ProgressOverlay'
 import { SessionBar } from './components/SessionBar'
 import { SessionsScreen } from './components/SessionsScreen'
 import { ShowScreen } from './components/ShowScreen'
@@ -40,6 +41,7 @@ function App(): React.JSX.Element {
           </button>
         </div>
       )}
+      <ProgressOverlay />
       <main className="content">
         {controller.opened ? (
           // Remount per session and mode so view state never leaks between them.

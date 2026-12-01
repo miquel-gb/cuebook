@@ -1117,3 +1117,125 @@ button.danger.is-armed {
 .show-button.exit-loop kbd {
   color: inherit;
 }
+
+/* ---- Save status, spinner and progress ---- */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.save-status.is-saved {
+  color: var(--playing);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.progress-card {
+  position: fixed;
+  left: 50%;
+  bottom: 120px;
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(440px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 50%);
+}
+
+.progress-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-text .muted {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s linear;
+}
+
+.test-output {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.test-output.is-testing {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.preflight .bench-row .test-output {
+  margin-left: auto;
+}
+
+/* Icon-only test button: centre the speaker like the other icon buttons, same height as the list. */
+.test-output.icon-button {
+  display: grid;
+  place-items: center;
+  height: 35px;
+}
+
+.output-select select {
+  height: 35px;
+}
+
+.loop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+button.small-button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* Vamp in Show: time since GO counts up instead of time left. */
+.loop-elapsed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.loop-elapsed small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-top: 4px;
+}

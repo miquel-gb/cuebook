@@ -37,6 +37,10 @@ function createWindow(): void {
   }
 }
 
+// Lets an automated test run its own instance with separate settings, so it never shares the
+// profile (recent sessions, audio output, browser storage) with the copy the user has open.
+if (process.env.CUE_SCRIPT_USER_DATA) app.setPath('userData', process.env.CUE_SCRIPT_USER_DATA)
+
 // A show runs without user gestures between cues; never block audio on autoplay policy.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 

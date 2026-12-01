@@ -16,7 +16,7 @@ Una sesión es una carpeta con el libreto, el audio y los cues de un espectácul
 
 Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cueshow` con todo) y **Sessions** (volver aquí).
 
-No hay botón de guardar: cada cambio se guarda solo y el estado se ve junto al nombre (**Saved**). La app copia el audio y el PDF dentro de la sesión y guarda hasta 20 copias de seguridad.
+No hay botón de guardar: cada cambio se guarda solo y el estado se ve junto al nombre (una ruedita con **Saving…** mientras guarda y **All changes saved** al terminar). Solo se guarda la lista de cues y anotaciones (unos KB); el audio y el PDF se copian una vez al importarlos. La app guarda hasta 20 copias de seguridad, y las tareas largas (comprobar el audio al abrir, importar o exportar) muestran una barra de progreso.
 
 ## 2. Preparar el espectáculo (Edit)
 
@@ -49,7 +49,9 @@ Al seleccionar un cue, sus propiedades aparecen a la derecha y su forma de onda 
 | **Fade out** | Segundos de fundido al pulsar Fade (F) en la función |
 | **Note** | Aviso que se ve bajo GO en la función |
 
-**Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV.
+**Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV. Mientras un vamp suena, Show muestra el tiempo transcurrido desde el GO (**SINCE GO**) en lugar del tiempo restante.
+
+**Descanso.** Crea un cue al final del acto con la música del descanso, marca el vamp y pulsa **Whole track** para que se repita la pista entera. Pon un **Fade out** largo (5–8 s). En la función, GO lo lanza, el contador indica cuánto lleva el descanso y, al terminar, **F** lo funde; después GO lanza el acto 2.
 
 **Preescucha.** **Preview** o **Espacio** reproduce el cue con sus ajustes; **Espacio** otra vez pausa y **Esc** para. Un clic en la onda reproduce desde ese punto, el marcador **Start** se arrastra para cambiar el inicio y **Zoom** amplía la onda.
 
@@ -86,7 +88,7 @@ Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
 
 ## 5. Salida de audio e incidencias
 
-**Salida de audio.** Se elige en el desplegable (abajo a la derecha en Edit, arriba a la derecha en Show) y la app la recuerda en este ordenador. Si la tarjeta se desconecta aparece un aviso en rojo, y al volver a enchufarla la app la usa de nuevo sola. En otro ordenador hay que elegirla una vez.
+**Salida de audio.** Se elige en el desplegable (abajo a la derecha en Edit, arriba a la derecha en Show) y la app la recuerda en este ordenador. Si la tarjeta se desconecta aparece un aviso en rojo, y al volver a enchufarla la app la usa de nuevo sola. En otro ordenador hay que elegirla una vez. El botón del altavoz junto al desplegable (y **Test sound** en la comprobación previa) hace sonar un pitido por la izquierda, otro por la derecha y otro por ambos lados; no funciona mientras suena un cue.
 
 | Si… | Haz esto |
 | --- | --- |

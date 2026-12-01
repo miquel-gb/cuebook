@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, readdir, unlink } from 'node:fs/promises'
 import { basename, extname, join, resolve } from 'node:path'
-import type { OpenedSession } from '../../shared/api'
+import type { OpenedSession, ProgressFn } from '../../shared/api'
+import { fingerprint, loadMediaCache, rememberFingerprint, saveMediaCache } from './mediaCache'
 import {
   BACKUP_DIR,
   DEFAULT_STATE,
@@ -25,7 +26,6 @@ import {
   makeUniqueDir,
   randomId,
   renameWithRetry,
-  sha256File,
   toFolderName,
   writeFileAtomic
 } from './files'
@@ -55,7 +55,7 @@ export async function createSession(parentDir: string, name: string): Promise<Op
  * Opens a session folder. A corrupt session.json is replaced by the newest valid backup
  * (the corrupt file is kept aside). Missing or changed media are reported, not fatal.
  */
-export async function openSession(dir: string): Promise<OpenedSession> {
+export async function openSession(dir: string, onProgress?: ProgressFn): Promise<OpenedSession> {
   dir = resolve(dir)
   const problems: SessionProblem[] = problemsForLocation(dir)
   let session = await readSessionFile(join(dir, SESSION_FILE))
@@ -74,7 +74,7 @@ export async function openSession(dir: string): Promise<OpenedSession> {
 
   await mkdir(join(dir, MEDIA_DIR), { recursive: true })
   await mkdir(join(dir, BACKUP_DIR), { recursive: true })
-  problems.push(...(await checkMedia(dir, session)))
+  problems.push(...(await checkMedia(dir, session, onProgress)))
   const state = await loadState(dir)
   return { dir, session, state, problems }
 }
@@ -120,7 +120,12 @@ export async function importTrack(dir: string, sourcePath: string): Promise<Trac
   const id = await unusedMediaId(dir, (id) => `${id}${ext}`)
   const file = `${MEDIA_DIR}/${id}${ext}`
   await copyFile(sourcePath, join(dir, file))
-  return { id, file, originalName: basename(sourcePath), sha256: await sha256File(join(dir, file)) }
+  return {
+    id,
+    file,
+    originalName: basename(sourcePath),
+    sha256: await rememberFingerprint(dir, file)
+  }
 }
 
 /** Copies a PDF into media/ under a unique name. */
@@ -131,7 +136,7 @@ export async function importPdf(dir: string, sourcePath: string): Promise<PdfRef
   const id = await unusedMediaId(dir, (id) => `script-${id}.pdf`)
   const file = `${MEDIA_DIR}/script-${id}.pdf`
   await copyFile(sourcePath, join(dir, file))
-  return { file, originalName: basename(sourcePath), sha256: await sha256File(join(dir, file)) }
+  return { file, originalName: basename(sourcePath), sha256: await rememberFingerprint(dir, file) }
 }
 
 /** Reads a media file, refusing anything outside the session's media folder. */
@@ -238,17 +243,28 @@ async function readSessionFile(path: string): Promise<Session | null> {
   }
 }
 
-export async function checkMedia(dir: string, session: Session): Promise<SessionProblem[]> {
+/**
+ * Reports missing media and media whose content changed since import. Unchanged files (same
+ * size and modification time as last time) are not re-read, so repeated checks are instant.
+ */
+export async function checkMedia(
+  dir: string,
+  session: Session,
+  onProgress?: ProgressFn
+): Promise<SessionProblem[]> {
   const problems: SessionProblem[] = []
   const entries = [...session.tracks, ...(session.pdf ? [session.pdf] : [])]
-  for (const { file, originalName, sha256 } of entries) {
-    const path = join(dir, file)
-    if (!(await exists(path))) {
-      problems.push({ kind: 'missing-file', file, originalName })
-    } else if ((await sha256File(path)) !== sha256) {
-      problems.push({ kind: 'file-changed', file, originalName })
-    }
+  const cache = await loadMediaCache(dir)
+  const before = JSON.stringify(cache)
+  const task = 'Checking media files'
+  for (const [i, { file, originalName, sha256 }] of entries.entries()) {
+    onProgress?.({ task, done: i, total: entries.length })
+    const actual = await fingerprint(dir, file, cache)
+    if (actual === null) problems.push({ kind: 'missing-file', file, originalName })
+    else if (actual !== sha256) problems.push({ kind: 'file-changed', file, originalName })
   }
+  onProgress?.({ task, done: entries.length, total: entries.length })
+  if (JSON.stringify(cache) !== before) await saveMediaCache(dir, cache).catch(() => undefined)
   return problems
 }
 

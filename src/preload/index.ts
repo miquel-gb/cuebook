@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type CueScriptApi } from '../shared/api'
+import { IPC, type CueScriptApi, type Progress } from '../shared/api'
 
 const api: CueScriptApi = {
   listRecent: () => ipcRenderer.invoke(IPC.listRecent),
@@ -22,6 +22,13 @@ const api: CueScriptApi = {
   setShowMode: (on) => ipcRenderer.invoke(IPC.setShowMode, on),
   getAudioOutput: () => ipcRenderer.invoke(IPC.getAudioOutput),
   setAudioOutput: (output) => ipcRenderer.invoke(IPC.setAudioOutput, output),
+
+  onProgress: (handler) => {
+    const listener = (_event: Electron.IpcRendererEvent, progress: Progress): void =>
+      handler(progress)
+    ipcRenderer.on(IPC.progress, listener)
+    return () => ipcRenderer.removeListener(IPC.progress, listener)
+  },
 
   onFlushRequest: (handler) => {
     const listener = (): void => {

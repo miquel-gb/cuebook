@@ -4,11 +4,37 @@ import type { SaveStatus, SessionController } from '../session/useSession'
 import { NameForm } from './NameForm'
 import { OutputSelect } from './OutputSelect'
 
-const STATUS_TEXT: Record<SaveStatus, string> = {
-  saved: 'Saved',
-  unsaved: 'Unsaved changes',
-  saving: 'Saving…',
-  error: 'Save failed'
+/**
+ * Autosave state. Pending changes count as "saving": they are written half a second after the
+ * last edit, so the spinner is always visible long enough to be noticed.
+ */
+function SaveIndicator({ status }: { status: SaveStatus }): React.JSX.Element {
+  if (status === 'error') {
+    return <span className="save-status is-error">⚠ Save failed</span>
+  }
+  if (status === 'unsaved' || status === 'saving') {
+    return (
+      <span className="save-status is-saving" role="status">
+        <span className="spinner" aria-hidden="true" />
+        Saving…
+      </span>
+    )
+  }
+  return (
+    <span className="save-status is-saved" role="status">
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5 12.5l4.5 4.5L19 7.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      All changes saved
+    </span>
+  )
 }
 
 /** Top bar while a session is open: name, save status and session actions. */
@@ -28,9 +54,7 @@ export function SessionBar({ controller }: { controller: SessionController }): R
     <>
       <header className="topbar">
         <strong>{opened.session.name}</strong>
-        <span className={`save-status is-${controller.saveStatus}`}>
-          {STATUS_TEXT[controller.saveStatus]}
-        </span>
+        <SaveIndicator status={controller.saveStatus} />
         <div className="mode-switch" role="group" aria-label="Mode">
           {(['edit', 'show'] as const).map((mode) => (
             <button

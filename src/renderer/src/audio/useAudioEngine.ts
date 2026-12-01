@@ -26,6 +26,30 @@ export function usePlaybackPosition(engine: AudioEngine): number {
   return position
 }
 
+/** Seconds since the last GO (pauses included), refreshed every animation frame. */
+export function useElapsedSinceGo(engine: AudioEngine): number {
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    let frame = 0
+    const tick = (): void => {
+      setElapsed(engine.getElapsedSinceGo())
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [engine])
+  return elapsed
+}
+
+/** Wall-clock style for long spans: 12:34, or 1:02:03 past an hour. */
+export function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
 export function formatTime(seconds: number): string {
   const total = Math.max(0, seconds)
   const minutes = Math.floor(total / 60)

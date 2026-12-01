@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -118,6 +118,32 @@ describe('openSession', () => {
     ])
     await removeQuietly(join(dir, session.tracks[0].file))
     expect((await openSession(dir)).problems[0].kind).toBe('missing-file')
+  })
+
+  it('remembers fingerprints so unchanged files are not re-read', async () => {
+    const { dir, session } = await sessionWithTrack()
+    const path = join(dir, session.tracks[0].file)
+    // A whole-second date survives utimes exactly (fractions can be off by a rounding error).
+    const date = new Date(Date.UTC(2026, 0, 1, 12, 0, 0))
+    await utimes(path, date, date)
+    await openSession(dir)
+    expect(await exists(join(dir, 'media-cache.json'))).toBe(true)
+
+    // Same size and modification time: the cached fingerprint is trusted without reading.
+    await writeFile(path, 'Overture.mpX') // Same length as the original content.
+    await utimes(path, date, date)
+    expect((await openSession(dir)).problems).toEqual([])
+
+    // Any change in size or date is re-checked and reported.
+    await writeFile(path, 'a different length')
+    expect((await openSession(dir)).problems.map((p) => p.kind)).toEqual(['file-changed'])
+  })
+
+  it('reports progress while checking media', async () => {
+    const { dir } = await sessionWithTrack()
+    const seen: string[] = []
+    await openSession(dir, (p) => seen.push(`${p.done}/${p.total}`))
+    expect(seen).toEqual(['0/1', '1/1'])
   })
 
   it('restores the newest valid backup when session.json is corrupt', async () => {

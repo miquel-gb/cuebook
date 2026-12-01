@@ -10,6 +10,18 @@ export interface OpenedSession {
   problems: SessionProblem[]
 }
 
+/** Progress of a long task in the main process (checking, importing, exporting). */
+export interface Progress {
+  /** Short description shown to the user, e.g. "Checking audio files". */
+  task: string
+  done: number
+  total: number
+  /** Last message of the task: hide the progress display. */
+  finished?: boolean
+}
+
+export type ProgressFn = (progress: Progress) => void
+
 export interface SavedOutput {
   id: string
   /** Used to find the device again if Windows gives it a new id. */
@@ -56,6 +68,9 @@ export interface CueScriptApi {
   getAudioOutput(): Promise<SavedOutput | null>
   setAudioOutput(output: SavedOutput | null): Promise<void>
 
+  /** Progress of long tasks (checking media, importing, exporting). Returns an unsubscribe. */
+  onProgress(handler: (progress: Progress) => void): () => void
+
   /** Main asks the UI to write pending changes before the window closes. */
   onFlushRequest(handler: () => Promise<void>): () => void
 }
@@ -78,6 +93,7 @@ export const IPC = {
   setShowMode: 'app:set-show-mode',
   getAudioOutput: 'settings:get-audio-output',
   setAudioOutput: 'settings:set-audio-output',
+  progress: 'app:progress',
   flushRequest: 'app:flush-request',
   flushDone: 'app:flush-done'
 } as const

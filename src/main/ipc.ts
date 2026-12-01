@@ -8,7 +8,14 @@ import {
 } from 'electron'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { IPC, type OpenedSession, type Result, type SavedOutput } from '../shared/api'
+import {
+  IPC,
+  type OpenedSession,
+  type Progress,
+  type ProgressFn,
+  type Result,
+  type SavedOutput
+} from '../shared/api'
 import {
   ARCHIVE_EXTENSION,
   StateSchema,
@@ -51,8 +58,10 @@ export function registerIpc(): void {
     }
   })
 
-  ipcMain.handle(IPC.checkMedia, () =>
-    attempt(async () => (await openSession(requireSession())).problems)
+  ipcMain.handle(IPC.checkMedia, (e) =>
+    attempt(() =>
+      withProgress(e, async (report) => (await openSession(requireSession(), report)).problems)
+    )
   )
 
   ipcMain.handle(IPC.getAudioOutput, () => library().audioOutput())
@@ -76,7 +85,7 @@ export function registerIpc(): void {
     attempt(async () => {
       const target = dir ?? (await chooseFolder(e, 'Open a session folder'))
       if (!target) return null
-      return activate(e, await openSession(target))
+      return activate(e, await withProgress(e, (report) => openSession(target, report)))
     })
   )
 
@@ -106,7 +115,7 @@ export function registerIpc(): void {
         ? await dialog.showSaveDialog(window, options)
         : await dialog.showSaveDialog(options)
       if (canceled || !filePath) return null
-      await exportArchive(dir, filePath)
+      await withProgress(e, (report) => exportArchive(dir, filePath, report))
       return filePath
     })
   )
@@ -120,7 +129,7 @@ export function registerIpc(): void {
       const parent = await chooseFolder(e, 'Choose where to put the imported session')
       if (!parent) return null
       await library().setLastParentDir(parent)
-      return activate(e, await importArchive(archive, parent))
+      return activate(e, await withProgress(e, (report) => importArchive(archive, parent, report)))
     })
   )
 
@@ -142,7 +151,12 @@ export function registerIpc(): void {
         true
       )
       const tracks: Track[] = []
-      for (const file of files) tracks.push(await importTrack(dir, file))
+      await withProgress(e, async (report) => {
+        for (const [i, file] of files.entries()) {
+          report({ task: 'Importing audio', done: i, total: files.length })
+          tracks.push(await importTrack(dir, file))
+        }
+      })
       return tracks
     })
   )
@@ -241,4 +255,26 @@ async function chooseFiles(
     ? await dialog.showOpenDialog(window, options)
     : await dialog.showOpenDialog(options)
   return canceled ? [] : filePaths
+}
+
+/**
+ * Runs a long task while forwarding its progress to the window that asked for it, and always
+ * tells the window when the task is over (so the progress display closes even on errors).
+ */
+async function withProgress<T>(
+  e: IpcMainInvokeEvent,
+  task: (report: ProgressFn) => Promise<T>
+): Promise<T> {
+  let last: Progress | null = null
+  const send = (progress: Progress): void => {
+    if (!e.sender.isDestroyed()) e.sender.send(IPC.progress, progress)
+  }
+  try {
+    return await task((progress) => {
+      last = progress
+      send(progress)
+    })
+  } finally {
+    if (last) send({ ...(last as Progress), finished: true })
+  }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listOutputDevices, watchOutputDevices, type OutputDevice } from '../audio/outputDevices'
 import { chooseOutput, useOutputPreference } from '../audio/outputPreference'
 import { useAudioEngine } from '../audio/useAudioEngine'
+import { TestOutputButton } from './TestOutputButton'
 
 /** Audio output picker. The choice is remembered on this computer. */
 export function OutputSelect(): React.JSX.Element {
@@ -39,6 +40,7 @@ export function OutputSelect(): React.JSX.Element {
           </option>
         ))}
       </select>
+      <TestOutputButton />
     </span>
   )
 }
