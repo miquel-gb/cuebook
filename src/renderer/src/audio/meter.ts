@@ -80,6 +80,19 @@ export function stepChannel(
   return { level, peak, peakAt, clipAt }
 }
 
+/** Numeric readout: one decimal with a real minus sign, "−∞" at the meter floor (silence). */
+export function formatDb(db: number): string {
+  if (db <= METER_FLOOR_DB + 0.05) return '−∞'
+  const rounded = Math.round(db * 10) / 10
+  if (rounded >= 0) return '0.0'
+  return `−${Math.abs(rounded).toFixed(1)}`
+}
+
+/** Zone of a level on the meter scale, for colouring the readout. */
+export function meterZone(db: number): 'normal' | 'warn' | 'hot' {
+  return db >= METER_HOT_DB ? 'hot' : db >= METER_WARN_DB ? 'warn' : 'normal'
+}
+
 export function isClipping(m: ChannelMeter, now: number): boolean {
   return now - m.clipAt <= CLIP_HOLD_SECONDS
 }

@@ -1382,3 +1382,43 @@ button.small-button {
 .cue-marker.is-locked {
   cursor: pointer;
 }
+
+/* Numeric peak readout next to the level meter. */
+.level-meter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.level-meter-wrap.is-vertical {
+  flex-direction: column;
+  gap: 3px;
+}
+
+.level-meter-wrap.is-vertical .level-meter {
+  height: 52px;
+}
+
+.level-readout {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 34px;
+  text-align: right;
+  line-height: 1;
+}
+
+.level-meter-wrap.is-vertical .level-readout {
+  text-align: center;
+  min-width: 38px;
+}
+
+.level-readout[data-zone='warn'] {
+  color: var(--accent);
+}
+
+.level-readout[data-zone='hot'] {
+  color: var(--danger);
+}

@@ -116,7 +116,7 @@ Cualquier pedal USB que envíe estas teclas funciona sin configurar nada.
 
 ## Medidor de nivel
 
-Muestra lo que la app envía a la tarjeta de sonido, por canal (izquierda y derecha), ya con el volumen del cue y los fundidos: verde, ámbar desde −12 dBFS y rojo desde −3 dBFS. La línea fina marca el pico reciente y la luz del extremo se enciende en rojo unos segundos si la señal satura. No ve lo que ocurre después de la app (volumen de Windows, ganancia de la interfaz, la mesa): no sustituye al medidor de la mesa.
+Muestra lo que la app envía a la tarjeta de sonido, por canal (izquierda y derecha), ya con el volumen del cue y los fundidos: verde, ámbar desde −12 dBFS y rojo desde −3 dBFS. El número junto al medidor es el pico reciente del canal más alto, en dBFS (−∞ en silencio), con los mismos colores. La línea fina marca el pico reciente y la luz del extremo se enciende en rojo unos segundos si la señal satura. No ve lo que ocurre después de la app (volumen de Windows, ganancia de la interfaz, la mesa): no sustituye al medidor de la mesa.
 
 ## Checklist antes de la función
 

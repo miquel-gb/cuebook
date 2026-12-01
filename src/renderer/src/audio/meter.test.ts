@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   METER_FLOOR_DB,
   dbFromLinear,
+  formatDb,
   isClipping,
   meterPosition,
+  meterZone,
   peakOf,
   silentChannel,
   stepChannel
@@ -39,6 +41,17 @@ describe('meter', () => {
     expect(m.peak).toBe(-3) // Still held after 1 s.
     m = stepChannel(m, -40, 1, 2)
     expect(m.peak).toBeLessThan(-3)
+  })
+
+  it('formats the numeric readout and its colour zone', () => {
+    expect(formatDb(-12.04)).toBe('−12.0')
+    expect(formatDb(-0.04)).toBe('0.0')
+    expect(formatDb(0)).toBe('0.0')
+    expect(formatDb(-6.26)).toBe('−6.3')
+    expect(formatDb(METER_FLOOR_DB)).toBe('−∞')
+    expect(meterZone(-20)).toBe('normal')
+    expect(meterZone(-12)).toBe('warn')
+    expect(meterZone(-1)).toBe('hot')
   })
 
   it('lights the clip indicator for a while after full scale', () => {

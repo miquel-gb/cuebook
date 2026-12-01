@@ -3,8 +3,10 @@ import { getAudioEngine } from '../audio/AudioEngine'
 import {
   METER_HOT_DB,
   METER_WARN_DB,
+  formatDb,
   isClipping,
   meterPosition,
+  meterZone,
   silentChannel,
   stepChannel,
   type ChannelMeter
@@ -25,6 +27,7 @@ export function LevelMeter({
   orientation: 'vertical' | 'horizontal'
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const readoutRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -98,6 +101,17 @@ export function LevelMeter({
 
       // Readable from tests and assistive tools without parsing pixels.
       canvas.dataset.levels = channels.map((m) => Math.round(m.level)).join(',')
+
+      // Numeric readout: held peak of the louder channel. Only touches the DOM when it changes.
+      const readout = readoutRef.current
+      if (readout) {
+        const peak = Math.max(channels[0].peak, channels[1].peak)
+        const clipping = channels.some((m) => isClipping(m, now))
+        const text = formatDb(peak)
+        const zone = clipping ? 'hot' : meterZone(peak)
+        if (readout.textContent !== text) readout.textContent = text
+        if (readout.dataset.zone !== zone) readout.dataset.zone = zone
+      }
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
@@ -105,12 +119,19 @@ export function LevelMeter({
   }, [orientation])
 
   return (
-    <canvas
-      ref={canvasRef}
-      className={`level-meter is-${orientation}`}
-      role="img"
-      aria-label="Output level, left and right"
-      title="Output level (L / R): what the app sends to the sound card"
-    />
+    <span
+      className={`level-meter-wrap is-${orientation}`}
+      title="Output level (L / R): what the app sends to the sound card. The number is the recent peak in dBFS."
+    >
+      <canvas
+        ref={canvasRef}
+        className={`level-meter is-${orientation}`}
+        role="img"
+        aria-label="Output level, left and right"
+      />
+      <span ref={readoutRef} className="level-readout" aria-label="Peak level in dBFS">
+        −∞
+      </span>
+    </span>
   )
 }
