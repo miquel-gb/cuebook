@@ -4,6 +4,12 @@ Cuebook lanza las pistas de un musical siguiendo el libreto en PDF: cada canció
 
 Los textos de la app están en inglés; aquí aparecen tal cual, en negrita.
 
+## Instalación
+
+Descarga `Cuebook-Setup-x.y.z.exe` de la página **Releases** del repositorio y ábrelo. El instalador deja elegir si instalar solo para ti o para todos los usuarios, la carpeta y qué accesos directos crear (escritorio y menú Inicio). Al terminar puede abrir Cuebook directamente. Como el instalador no está firmado, Windows puede mostrar «Windows protegió su PC»: pulsa **Más información** y luego **Ejecutar de todas formas**.
+
+Para actualizar, instala la versión nueva encima; las sesiones y los ajustes se conservan. Se desinstala desde **Configuración → Aplicaciones**.
+
 ## 1. Sesiones
 
 Una sesión es una carpeta con el libreto, el audio y los cues de un espectáculo. Al abrir la app aparece la pantalla **Sessions**.
@@ -13,7 +19,7 @@ Una sesión es una carpeta con el libreto, el audio y los cues de un espectácul
 - **Continuar**: la tarjeta de arriba abre la última sesión que usaste.
 - **Crear**: escribe el nombre en **New session** y pulsa **Create…**; elige dónde guardarla (por defecto `Documentos\MyShows`).
 - **Abrir**: un clic en **Recent** (cada sesión muestra sus cues, pistas, libreto y carpeta; las que ya no existen aparecen como **folder not found** y se quitan con la ×), o **Open folder** para otra carpeta.
-- **Importar**: **Import** abre un `.cuebook` exportado en otro equipo (también los `.cueshow` de versiones anteriores).
+- **Importar**: **Import** abre un `.cuebook` exportado en otro equipo (también los `.cueshow` de versiones anteriores). También basta con hacer doble clic en el archivo: Cuebook se abre (o pasa al frente si ya lo estaba) y pregunta dónde guardar la sesión. Durante Show no pregunta nada; espera a que vuelvas a Edit.
 
 Arriba a la derecha están la salida de audio con su botón de prueba y **Manual**, que abre este manual en una ventana aparte (también con F1, salvo en Show). Con la sesión abierta, la barra superior ofrece **Duplicate…** (copia con otro nombre), **Export…** (un `.cuebook` con todo) y **Sessions** (volver aquí).
 

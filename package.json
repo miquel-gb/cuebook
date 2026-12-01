@@ -4,7 +4,11 @@
   "version": "1.0.0",
   "description": "Backing track player for musical theatre, with a linked PDF script",
   "main": "./out/main/index.js",
-  "author": "",
+  "author": "miquel-gb",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/miquel-gb/cuebook.git"
+  },
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -23,10 +27,6 @@
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
-    "@fontsource-variable/inter": "^5.3.0",
-    "marked": "^18.4.0",
-    "pdfjs-dist": "^6.5.438",
-    "wavesurfer.js": "^8.1.1",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1",
     "zod": "^4.6.7"
@@ -35,6 +35,7 @@
     "@electron-toolkit/eslint-config-prettier": "^3.0.1",
     "@electron-toolkit/eslint-config-ts": "^4.0.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
+    "@fontsource-variable/inter": "^5.3.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
@@ -49,11 +50,14 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
+    "marked": "^18.4.0",
+    "pdfjs-dist": "^6.5.438",
     "prettier": "^3.9.10",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wavesurfer.js": "^8.1.1"
   }
 }

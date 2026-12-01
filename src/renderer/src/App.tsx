@@ -40,6 +40,20 @@ function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [inShow])
 
+  // A .cuebook file opened from Windows (double-click) is imported as soon as the app is out of
+  // Show: a folder dialog must never appear in the middle of a performance. In Show the file
+  // keeps waiting in the main process, and leaving Show picks it up.
+  const { run } = controller
+  useEffect(() => {
+    if (inShow) return
+    const importWaiting = (): void =>
+      void window.api.pendingArchive().then((name) => {
+        if (name) void run(() => window.api.importPendingArchive())
+      })
+    importWaiting()
+    return window.api.onArchiveOpened(importWaiting)
+  }, [inShow, run])
+
   return (
     <div className="app">
       {controller.opened ? (

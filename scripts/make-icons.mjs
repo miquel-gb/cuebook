@@ -79,3 +79,47 @@ writeFileSync(
   )
 )
 console.log('Icons written: build/icon.png, build/icon.ico, resources/icon.png, app-icon.svg')
+
+// Installer sidebar (welcome and finish pages): 164×314, 24-bit BMP as NSIS requires.
+const SIDEBAR_W = 164
+const SIDEBAR_H = 314
+const sidebarSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDEBAR_W}" height="${SIDEBAR_H}" viewBox="0 0 ${SIDEBAR_W} ${SIDEBAR_H}">
+  <rect width="100%" height="100%" fill="#0B0B0D"/>
+  <rect x="0" y="${SIDEBAR_H - 6}" width="100%" height="6" fill="${AMBER}"/>
+  <svg x="34" y="64" width="96" height="96" viewBox="0 0 512 512">${large.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
+  <text x="82" y="196" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#F4F1EA">Cuebook</text>
+  <text x="82" y="218" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#9A968E">Backing tracks for the stage</text>
+</svg>`
+
+function bmp(svg, width, height) {
+  const { pixels } = new Resvg(svg, {
+    fitTo: { mode: 'original' },
+    font: { loadSystemFonts: true }
+  }).render()
+  const rowSize = Math.ceil((width * 3) / 4) * 4
+  const data = Buffer.alloc(rowSize * height)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const src = (y * width + x) * 4
+      const dst = (height - 1 - y) * rowSize + x * 3 // BMP rows go bottom-up, in BGR order.
+      data[dst] = pixels[src + 2]
+      data[dst + 1] = pixels[src + 1]
+      data[dst + 2] = pixels[src]
+    }
+  }
+  const header = Buffer.alloc(54)
+  header.write('BM', 0)
+  header.writeUInt32LE(54 + data.length, 2)
+  header.writeUInt32LE(54, 10)
+  header.writeUInt32LE(40, 14)
+  header.writeInt32LE(width, 18)
+  header.writeInt32LE(height, 22)
+  header.writeUInt16LE(1, 26)
+  header.writeUInt16LE(24, 28)
+  header.writeUInt32LE(data.length, 34)
+  return Buffer.concat([header, data])
+}
+
+const sidebar = bmp(sidebarSvg, SIDEBAR_W, SIDEBAR_H)
+writeFileSync('build/installerSidebar.bmp', sidebar)
+writeFileSync('build/uninstallerSidebar.bmp', sidebar)

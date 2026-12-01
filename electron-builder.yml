@@ -14,9 +14,31 @@ asarUnpack:
 win:
   executableName: cuebook
   target: nsis
+# Double-clicking a session archive opens it in Cuebook (the app then asks where to put it).
+fileAssociations:
+  - ext: cuebook
+    name: Cuebook session
+    description: Cuebook session
+    icon: build/icon.ico
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  # Assisted installer: welcome page, per-user or all-users install, folder choice, a
+  # shortcuts page (build/installer.nsh), progress, and a finish page with "Run Cuebook".
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
+  artifactName: ${productName}-Setup-${version}.${ext}
+  include: build/installer.nsh
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  deleteAppDataOnUninstall: false
+# Releases: the GitHub workflow uploads the installer to a draft release of this repository.
+publish:
+  provider: github
+  owner: miquel-gb
+  repo: cuebook
+  releaseType: draft
 npmRebuild: false

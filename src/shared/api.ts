@@ -69,6 +69,16 @@ export interface CuebookApi {
   /** Re-checks that every media file exists and is unchanged. */
   checkMedia(): Promise<Result<SessionProblem[]>>
 
+  /**
+   * A .cuebook file opened from Windows (double-click) waits in the main process. This gives
+   * its file name, or null when there is none.
+   */
+  pendingArchive(): Promise<string | null>
+  /** Asks where to put the waiting archive, then imports and opens it. */
+  importPendingArchive(): Promise<Result<OpenedSession | null>>
+  /** A .cuebook file was opened while the app was running. Returns an unsubscribe. */
+  onArchiveOpened(handler: () => void): () => void
+
   /** Opens the user manual in its own window (or brings it to the front). */
   openManual(): Promise<void>
 
@@ -95,6 +105,9 @@ export const IPC = {
   duplicateSession: 'session:duplicate',
   exportSession: 'session:export',
   importArchive: 'session:import-archive',
+  pendingArchive: 'session:pending-archive',
+  importPendingArchive: 'session:import-pending-archive',
+  archiveOpened: 'app:archive-opened',
   saveSession: 'session:save',
   saveState: 'session:save-state',
   importTracks: 'media:import-tracks',

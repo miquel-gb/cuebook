@@ -3,11 +3,15 @@ import { copyFileSync, existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { IPC } from '../shared/api'
 import { flushBeforeClose, registerIpc } from './ipc'
 import { closeManual } from './manual'
+import { archiveFromArgv, setPendingArchive } from './openFile'
+
+let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
-  const mainWindow = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1440,
     height: 810,
     minWidth: 1024,
@@ -23,23 +27,27 @@ function createWindow(): void {
     }
   })
 
-  mainWindow.on('ready-to-show', () => mainWindow.show())
+  mainWindow = window
+  window.on('ready-to-show', () => window.show())
   // The manual window must not keep the app alive after the main window has gone.
-  mainWindow.on('closed', closeManual)
+  window.on('closed', () => {
+    mainWindow = null
+    closeManual()
+  })
   // The main process sets the title (session name); ignore the page's <title>.
-  mainWindow.on('page-title-updated', (event) => event.preventDefault())
-  flushBeforeClose(mainWindow)
+  window.on('page-title-updated', (event) => event.preventDefault())
+  flushBeforeClose(window)
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
+  window.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
   // electron-vite serves the renderer with HMR in development.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    window.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    window.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
 
@@ -67,7 +75,26 @@ function carryOverLegacyProfile(): void {
 // A show runs without user gestures between cues; never block audio on autoplay policy.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
+// One Cuebook at a time: a second start (for example a double-clicked .cuebook file while the app
+// is open) passes its arguments to this instance and quits.
+const isFirstInstance = app.requestSingleInstanceLock()
+if (!isFirstInstance) app.quit()
+
+const opening = archiveFromArgv(process.argv)
+if (opening) setPendingArchive(opening)
+
+app.on('second-instance', (_event, argv) => {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.focus()
+  const archive = archiveFromArgv(argv)
+  if (!archive) return
+  setPendingArchive(archive)
+  mainWindow.webContents.send(IPC.archiveOpened)
+})
+
 app.whenReady().then(() => {
+  if (!isFirstInstance) return
   electronApp.setAppUserModelId('com.cuebook.app')
 
   // F12 opens DevTools in development; Ctrl+R reload is disabled in production.

@@ -11,6 +11,13 @@ const api: CuebookApi = {
   duplicateSession: (newName) => ipcRenderer.invoke(IPC.duplicateSession, newName),
   exportSession: () => ipcRenderer.invoke(IPC.exportSession),
   importArchive: () => ipcRenderer.invoke(IPC.importArchive),
+  pendingArchive: () => ipcRenderer.invoke(IPC.pendingArchive),
+  importPendingArchive: () => ipcRenderer.invoke(IPC.importPendingArchive),
+  onArchiveOpened: (handler) => {
+    const listener = (): void => handler()
+    ipcRenderer.on(IPC.archiveOpened, listener)
+    return () => ipcRenderer.removeListener(IPC.archiveOpened, listener)
+  },
 
   saveSession: (session) => ipcRenderer.invoke(IPC.saveSession, session),
   saveState: (state) => ipcRenderer.invoke(IPC.saveState, state),

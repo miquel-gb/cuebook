@@ -6,7 +6,7 @@ import {
   powerSaveBlocker,
   type IpcMainInvokeEvent
 } from 'electron'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { z } from 'zod'
 import {
   IPC,
@@ -25,6 +25,7 @@ import {
   type Track
 } from '../shared/session'
 import { openManual } from './manual'
+import { pendingArchiveName, takePendingArchive } from './openFile'
 import { exportArchive, importArchive } from './session/archive'
 import { SessionLibrary } from './session/library'
 import {
@@ -133,10 +134,16 @@ export function registerIpc(): void {
         }
       ])
       if (!archive) return null
-      const parent = await chooseFolder(e, 'Choose where to put the imported session')
-      if (!parent) return null
-      await library().setLastParentDir(parent)
-      return activate(e, await withProgress(e, (report) => importArchive(archive, parent, report)))
+      return importInto(e, archive)
+    })
+  )
+
+  ipcMain.handle(IPC.pendingArchive, () => pendingArchiveName())
+
+  ipcMain.handle(IPC.importPendingArchive, (e) =>
+    attempt(async () => {
+      const archive = takePendingArchive()
+      return archive ? importInto(e, archive) : null
     })
   )
 
@@ -203,6 +210,14 @@ export function flushBeforeClose(window: BrowserWindow): void {
     window.webContents.send(IPC.flushRequest)
     setTimeout(finish, 2000)
   })
+}
+
+/** Asks where to put the session, then imports the archive there and opens it. */
+async function importInto(e: IpcMainInvokeEvent, archive: string): Promise<OpenedSession | null> {
+  const parent = await chooseFolder(e, `Choose where to put "${basename(archive)}"`)
+  if (!parent) return null
+  await library().setLastParentDir(parent)
+  return activate(e, await withProgress(e, (report) => importArchive(archive, parent, report)))
 }
 
 async function activate(e: IpcMainInvokeEvent, opened: OpenedSession): Promise<OpenedSession> {
