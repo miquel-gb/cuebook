@@ -1,7 +1,7 @@
 {
   "name": "cuebook",
   "productName": "Cuebook",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Backing track player for musical theatre, with a linked PDF script",
   "main": "./out/main/index.js",
   "author": "miquel-gb",
