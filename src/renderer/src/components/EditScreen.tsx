@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   addCue,
   moveCue,
+  moveCueTo,
   newCue,
   removeCue,
   removeTrack,
@@ -131,10 +132,7 @@ export function EditScreen({ controller }: { controller: SessionController }): R
     if (placingCueId) {
       // Moving a cue on the script also moves it in the running order.
       const id = placingCueId
-      update((s) => {
-        const cue = s.cues.find((c) => c.id === id)
-        return cue ? addCue(removeCue(s, id), { ...cue, anchor }) : s
-      })
+      update((s) => moveCueTo(s, id, anchor))
       setPlacingCueId(null)
     } else if (tool === 'cue') {
       createCue(anchor)
@@ -334,6 +332,11 @@ export function EditScreen({ controller }: { controller: SessionController }): R
             scrollRequest={scrollRequest}
             tool={viewerTool}
             onMarkerClick={(id) => select(id, false)}
+            markersDraggable={tool === 'select' && !placingCueId}
+            onMarkerMove={(id, anchor) => {
+              update((s) => moveCueTo(s, id, anchor))
+              select(id, false)
+            }}
             onPoint={place}
             onRect={addHighlight}
             onBackgroundClick={deselectAnnotation}

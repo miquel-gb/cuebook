@@ -364,12 +364,17 @@ select:focus-visible {
 }
 
 /* Markers sit on the (dimmed) page; undo the dimming so their colours stay true. */
+/* Number in a circle centred on the anchor point, name to its right. */
 .cue-marker {
   position: absolute;
-  transform: translate(-50%, -50%);
-  min-width: 28px;
+  transform: translate(-14px, -50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 10px 0 2px;
+  white-space: nowrap;
   border-radius: 14px;
   border: 2px solid var(--bg);
   background: #3d3d45;
@@ -1013,6 +1018,22 @@ button.danger.is-armed {
   z-index: 2;
 }
 
+.cue-marker-number {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 22%);
+}
+
+.cue-marker-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---- Cue panel layout: keep the list usable when properties grow ---- */
 .panel-header {
   gap: 8px;
@@ -1041,4 +1062,58 @@ button.danger.is-armed {
   min-height: 0;
   max-height: 62%;
   overflow-y: auto;
+}
+
+.go-blocked {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cue-marker.is-draggable {
+  cursor: grab;
+}
+
+.cue-marker.is-dragging {
+  cursor: grabbing;
+  z-index: 5;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 55%);
+}
+
+/* ---- Icon buttons ---- */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+}
+
+.icon-button.primary {
+  width: 52px;
+}
+
+.icon-button.loop {
+  border-color: var(--playing);
+  color: var(--playing);
+}
+
+.show-bar > .show-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 76px;
+  min-height: 64px;
+}
+
+.show-button kbd {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.show-button.exit-loop kbd {
+  color: inherit;
 }

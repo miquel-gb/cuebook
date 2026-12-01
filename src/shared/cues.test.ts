@@ -3,6 +3,7 @@ import {
   addCue,
   insertionIndex,
   moveCue,
+  moveCueTo,
   newCue,
   nextCueNumber,
   removeTrack,
@@ -65,6 +66,17 @@ describe('cues', () => {
     s = addCue(s, newCue('b', s, null, 't2'))
     expect(suggestTrack(s)).toBe('t1')
     expect(suggestTrack(emptySession('x', 'Empty'))).toBeNull()
+  })
+
+  it('moving a cue on the script re-sorts it and keeps its settings', () => {
+    let s = session()
+    s = addCue(s, newCue('a', s, at(1, 0.2), 't1'))
+    s = addCue(s, { ...newCue('b', s, at(2, 0.5), 't2'), volume: 0.5 })
+    s = addCue(s, newCue('c', s, at(3, 0.5), 't1'))
+    s = moveCueTo(s, 'b', at(4, 0.1))
+    expect(s.cues.map((c) => c.id)).toEqual(['a', 'c', 'b'])
+    expect(s.cues[2]).toMatchObject({ volume: 0.5, anchor: at(4, 0.1) })
+    expect(moveCueTo(s, 'missing', at(1, 0))).toBe(s)
   })
 
   it('moves, edits and removes', () => {

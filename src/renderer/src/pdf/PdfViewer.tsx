@@ -31,6 +31,9 @@ interface PdfViewerProps {
    */
   tool: ViewerTool
   onMarkerClick(id: string): void
+  /** Edit mode: markers can be dragged to a new point, on any page. */
+  markersDraggable?: boolean
+  onMarkerMove?(id: string, anchor: Anchor): void
   onPoint?(anchor: Anchor): void
   onRect?(page: number, a: Point, b: Point): void
   onBackgroundClick?(): void
@@ -267,20 +270,13 @@ export function PdfViewer(props: PdfViewerProps): React.JSX.Element {
                 {props.markers
                   .filter((m) => m.anchor.page === page)
                   .map((m) => (
-                    <button
+                    <CueMarker
                       key={m.id}
-                      className={`cue-marker is-${m.state}`}
-                      style={{ left: `${m.anchor.x * 100}%`, top: `${m.anchor.y * 100}%` }}
-                      title={m.title}
-                      aria-label={`Cue ${m.label}: ${m.title}`}
-                      data-cue-id={m.id}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        props.onMarkerClick(m.id)
-                      }}
-                    >
-                      {m.label}
-                    </button>
+                      marker={m}
+                      draggable={!!props.markersDraggable}
+                      onClick={() => props.onMarkerClick(m.id)}
+                      onMove={(anchor) => props.onMarkerMove?.(m.id, anchor)}
+                    />
                   ))}
                 <span className="pdf-page-number">{page}</span>
               </div>
@@ -335,6 +331,173 @@ function PageCanvas(props: {
   }, [doc, page, width, size])
 
   return <canvas ref={canvas} className="pdf-canvas" />
+}
+
+/** Pixels the pointer must travel before a press on a marker counts as a drag, not a click. */
+const DRAG_THRESHOLD = 4
+
+/**
+ * A cue on the script. When draggable, it follows the pointer and lands where it is released,
+ * on whichever page is under it; a press without movement is a plain click (select).
+ */
+function CueMarker(props: {
+  marker: Marker
+  draggable: boolean
+  onClick(): void
+  onMove(anchor: Anchor): void
+}): React.JSX.Element {
+  const { marker, draggable } = props
+  const [offset, setOffset] = useState<{ dx: number; dy: number } | null>(null)
+  const drag = useRef<{
+    x: number
+    y: number
+    /** The anchor point (centre of the number) in screen coordinates at press time. */
+    ax: number
+    ay: number
+    /** Latest pointer position. */
+    px: number
+    py: number
+    viewer: HTMLElement | null
+    scroll0: number
+    moved: boolean
+  } | null>(null)
+  const justDragged = useRef(false)
+
+  /** Keeps the marker under the pointer, compensating for the script scrolling under it. */
+  const refreshOffset = (): void => {
+    const d = drag.current
+    if (!d) return
+    const scrolled = (d.viewer?.scrollTop ?? 0) - d.scroll0
+    setOffset({ dx: d.px - d.x, dy: d.py - d.y + scrolled })
+  }
+
+  const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>): void => {
+    if (!draggable || event.button !== 0) return
+    event.stopPropagation()
+    const page = event.currentTarget.closest('.pdf-page') as HTMLElement
+    const viewer = event.currentTarget.closest('.pdf-viewer') as HTMLElement | null
+    const rect = page.getBoundingClientRect()
+    drag.current = {
+      x: event.clientX,
+      y: event.clientY,
+      ax: rect.left + marker.anchor.x * rect.width,
+      ay: rect.top + marker.anchor.y * rect.height,
+      px: event.clientX,
+      py: event.clientY,
+      viewer,
+      scroll0: viewer?.scrollTop ?? 0,
+      moved: false
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  // While dragging near the top or bottom edge, scroll the script so the cue can reach any page.
+  const autoScroll = useRef<{ frame: number; speed: number } | null>(null)
+  const stopAutoScroll = (): void => {
+    if (autoScroll.current) cancelAnimationFrame(autoScroll.current.frame)
+    autoScroll.current = null
+  }
+  // Never leave the scroll loop running if the marker goes away mid-drag.
+  useEffect(
+    () => () => {
+      if (autoScroll.current) cancelAnimationFrame(autoScroll.current.frame)
+    },
+    []
+  )
+  const updateAutoScroll = (event: React.PointerEvent<HTMLButtonElement>): void => {
+    const viewer = event.currentTarget.closest('.pdf-viewer') as HTMLElement | null
+    if (!viewer) return
+    const rect = viewer.getBoundingClientRect()
+    const edge = 48
+    const speed =
+      event.clientY < rect.top + edge
+        ? -Math.ceil((rect.top + edge - event.clientY) / 4)
+        : event.clientY > rect.bottom - edge
+          ? Math.ceil((event.clientY - (rect.bottom - edge)) / 4)
+          : 0
+    if (speed === 0) return stopAutoScroll()
+    if (autoScroll.current) {
+      autoScroll.current.speed = speed
+      return
+    }
+    const state = { frame: 0, speed }
+    const step = (): void => {
+      viewer.scrollTop += state.speed
+      refreshOffset()
+      state.frame = requestAnimationFrame(step)
+    }
+    state.frame = requestAnimationFrame(step)
+    autoScroll.current = state
+  }
+
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>): void => {
+    const d = drag.current
+    if (!d) return
+    d.px = event.clientX
+    d.py = event.clientY
+    if (!d.moved && Math.hypot(d.px - d.x, d.py - d.y) < DRAG_THRESHOLD) return
+    d.moved = true
+    refreshOffset()
+    updateAutoScroll(event)
+  }
+
+  const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>): void => {
+    const d = drag.current
+    drag.current = null
+    stopAutoScroll()
+    setOffset(null)
+    if (!d?.moved) return
+    justDragged.current = true
+    const x = d.ax + (event.clientX - d.x)
+    const y = d.ay + (event.clientY - d.y)
+    const self = event.currentTarget
+    const page = document
+      .elementsFromPoint(x, y)
+      .find((el) => !self.contains(el) && el.closest('.pdf-page'))
+      ?.closest('.pdf-page') as HTMLElement | undefined
+    if (!page) return // Dropped outside the script: leave it where it was.
+    const rect = page.getBoundingClientRect()
+    props.onMove({
+      page: Number(page.dataset.page),
+      x: clamp01((x - rect.left) / rect.width),
+      y: clamp01((y - rect.top) / rect.height)
+    })
+  }
+
+  return (
+    <button
+      className={[
+        'cue-marker',
+        `is-${marker.state}`,
+        draggable ? 'is-draggable' : '',
+        offset ? 'is-dragging' : ''
+      ].join(' ')}
+      style={{
+        left: `${marker.anchor.x * 100}%`,
+        top: `${marker.anchor.y * 100}%`,
+        ...(offset && {
+          transform: `translate(calc(-14px + ${offset.dx}px), calc(-50% + ${offset.dy}px))`
+        })
+      }}
+      title={draggable ? `${marker.title} (drag to move)` : marker.title}
+      aria-label={`Cue ${marker.label}: ${marker.title}`}
+      data-cue-id={marker.id}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onClick={(event) => {
+        event.stopPropagation()
+        if (justDragged.current) {
+          justDragged.current = false
+          return
+        }
+        props.onClick()
+      }}
+    >
+      <span className="cue-marker-number">{marker.label}</span>
+      {marker.title && <span className="cue-marker-name">{marker.title}</span>}
+    </button>
+  )
 }
 
 function clamp01(value: number): number {

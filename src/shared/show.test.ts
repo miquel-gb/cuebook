@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Cue } from './session'
-import { GoGuard, checkCues, standbyAfter, stepStandby } from './show'
+import { GoGuard, canGo, checkCues, standbyAfter, stepStandby } from './show'
 
 const cue = (id: string, number = id, anchored = true, trackId = 't1'): Cue => ({
   id,
@@ -29,6 +29,14 @@ describe('GoGuard', () => {
     guard.tryGo(0)
     guard.tryGo(500) // Rejected; must not extend the lockout.
     expect(guard.tryGo(600)).toBe(true)
+  })
+})
+
+describe('canGo', () => {
+  it('blocks GO while something is playing, allows it when stopped or paused', () => {
+    expect(canGo('playing')).toBe(false)
+    expect(canGo('stopped')).toBe(true)
+    expect(canGo('paused')).toBe(true)
   })
 })
 

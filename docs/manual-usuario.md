@@ -30,7 +30,7 @@ En Edit hay herramientas a la izquierda, el libreto en el centro, la lista de cu
 
 Cada cue nuevo toma la primera pista sin usar y se ordena según su posición en el libreto. Un clic en la lista lleva al cue en el PDF, y un clic en un círculo lo selecciona en la lista.
 
-Para corregir: **Move on script** recoloca el cue en el libreto, las flechas ↑ ↓ cambian el orden a mano y **Delete** lo borra.
+Para corregir: arrastra el círculo del cue a su nuevo sitio (también a otra página: el libreto se desplaza al acercarte al borde) y se reordena solo en la lista. Las flechas ↑ ↓ cambian el orden a mano y **Delete** lo borra.
 
 También puedes anotar el libreto: **Note** añade una nota con un clic y **Highlight** resalta texto arrastrando. Ambas se ven en Show. La pestaña **Tracks** lista el audio y permite borrarlo con **Delete…**.
 
@@ -46,7 +46,7 @@ Al seleccionar un cue, sus propiedades aparecen a la derecha y su forma de onda 
 | **Track** | Pista que suena; una pista puede usarse en varios cues |
 | **Start** | Segundo desde el que empieza |
 | **Volume** | Volumen, de 0 a 100 % |
-| **Fade out** | Segundos de fundido al pulsar Fade o al entrar el cue siguiente |
+| **Fade out** | Segundos de fundido al pulsar Fade (F) en la función |
 | **Note** | Aviso que se ve bajo GO en la función |
 
 **Vamps.** Un vamp repite un tramo mientras dura algo variable, como un cambio de escena. Marca **Loop (vamp) until exited** y ajusta **Loop from** y **Loop to**, o arrastra la zona verde **Loop** en la onda. En la función se suelta con **L** y la música sigue hasta el final. Para bucles sin salto, usa WAV.
@@ -76,6 +76,7 @@ Pulsa **Show** en la barra superior. En este modo no se puede editar nada.
 
 Protecciones:
 
+- Mientras un cue suena, GO no hace nada. Para pasar al siguiente, deja que termine o usa **F** (fundido) o **Esc** (parar). En pausa sí se puede lanzar el siguiente.
 - Un segundo GO en menos de 0,6 s se ignora, para que un rebote del pedal no lance dos cues.
 - Hacer clic en un cue o en un círculo del libreto solo lo prepara; nunca lo reproduce.
 - La forma de onda solo permite saltar a otro punto en pausa.

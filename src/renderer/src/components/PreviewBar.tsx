@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Cue } from '../../../shared/session'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
+import { ExitLoopIcon, FadeIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
 import { OutputSelect } from './OutputSelect'
 import { Waveform } from './Waveform'
 
@@ -82,26 +83,40 @@ export function PreviewBar({
       </div>
       <div className="preview-controls">
         {snapshot.error && <span className="error-text">{snapshot.error}</span>}
-        <button className="primary" disabled={!cue} onClick={() => cue && onPreview(cue)}>
-          ▶ Preview {cue ? cue.number : ''}
-        </button>
-        <button
+        <IconButton
+          label={cue ? `Preview cue ${cue.number} (Space)` : 'Preview'}
+          className="primary"
+          disabled={!cue}
+          onClick={() => cue && onPreview(cue)}
+        >
+          <PlayIcon />
+        </IconButton>
+        <IconButton
+          label={status === 'paused' ? 'Resume (Space)' : 'Pause (Space)'}
           disabled={status === 'stopped'}
           onClick={() => (status === 'playing' ? engine.pause() : void engine.resume())}
         >
-          {status === 'paused' ? 'Resume' : 'Pause'}
-        </button>
-        <button disabled={status === 'stopped'} onClick={() => engine.stop()}>
-          Stop
-        </button>
-        <button
+          {status === 'paused' ? <PlayIcon /> : <PauseIcon />}
+        </IconButton>
+        <IconButton
+          label="Stop (Esc)"
+          disabled={status === 'stopped'}
+          onClick={() => engine.stop()}
+        >
+          <StopIcon />
+        </IconButton>
+        <IconButton
+          label="Fade out with the cue's fade time"
           disabled={status !== 'playing' || !cue}
           onClick={() => cue && engine.fadeOut(cue.fadeOutSeconds)}
-          title="Fade out using the selected cue's fade time"
         >
-          Fade
-        </button>
-        {snapshot.looping && <button onClick={() => engine.exitLoop()}>Exit loop</button>}
+          <FadeIcon />
+        </IconButton>
+        {snapshot.looping && (
+          <IconButton label="Exit loop" className="loop" onClick={() => engine.exitLoop()}>
+            <ExitLoopIcon />
+          </IconButton>
+        )}
         <span className="preview-name muted">
           {status === 'stopped' ? '' : playingName}
           {snapshot.looping ? ' · looping' : ''}
@@ -112,6 +127,27 @@ export function PreviewBar({
         <OutputSelect />
       </div>
     </footer>
+  )
+}
+
+/** Square button with an icon; the label is its tooltip and accessible name. */
+function IconButton(props: {
+  label: string
+  className?: string
+  disabled?: boolean
+  onClick(): void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <button
+      className={`icon-button ${props.className ?? ''}`}
+      title={props.label}
+      aria-label={props.label}
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
   )
 }
 

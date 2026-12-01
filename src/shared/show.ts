@@ -19,6 +19,14 @@ export class GoGuard {
   }
 }
 
+/**
+ * GO only fires when nothing is sounding. While a cue plays (including a vamp or a fade-out),
+ * the operator must let it end, or stop or fade it first. A paused cue does not block GO.
+ */
+export function canGo(status: 'stopped' | 'playing' | 'paused'): boolean {
+  return status !== 'playing'
+}
+
 /** Cue that will stand by after `firedId` goes: simply the next one in the running order. */
 export function standbyAfter(cues: Cue[], firedId: string): string | null {
   const index = cues.findIndex((c) => c.id === firedId)

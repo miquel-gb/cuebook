@@ -63,6 +63,12 @@ export function removeCue(session: Session, id: string): Session {
   return { ...session, cues: session.cues.filter((c) => c.id !== id) }
 }
 
+/** Places a cue at a new point of the script; it moves to the matching spot in the running order. */
+export function moveCueTo(session: Session, id: string, anchor: Anchor): Session {
+  const cue = session.cues.find((c) => c.id === id)
+  return cue ? addCue(removeCue(session, id), { ...cue, anchor }) : session
+}
+
 /** Moves a cue one step earlier (-1) or later (+1) in the running order. */
 export function moveCue(session: Session, id: string, direction: -1 | 1): Session {
   const from = session.cues.findIndex((c) => c.id === id)

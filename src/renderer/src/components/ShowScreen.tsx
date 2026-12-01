@@ -3,6 +3,7 @@ import type { Anchor, Cue, SessionProblem } from '../../../shared/session'
 import {
   GO_LOCKOUT_MS,
   GoGuard,
+  canGo,
   checkCues,
   standbyAfter,
   stepStandby,
@@ -14,6 +15,7 @@ import { getOutputPreference } from '../audio/outputPreference'
 import { formatTime, useAudioEngine, usePlaybackPosition } from '../audio/useAudioEngine'
 import { useSessionTrackLoader } from '../audio/useSessionAudio'
 import { AnnotationLayer } from '../pdf/AnnotationLayer'
+import { ExitLoopIcon, FadeIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
 import { PdfViewer, type Marker, type ScrollRequest } from '../pdf/PdfViewer'
 import type { SessionController } from '../session/useSession'
 import { Waveform } from './Waveform'
@@ -134,16 +136,12 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
 
   const go = useCallback(() => {
     if (!started || !standby) return
+    // Read the engine directly: the rendered status can lag a frame behind.
+    if (!canGo(engine.getSnapshot().status)) return
     if (!guard.current.tryGo(performance.now())) return
-    const previous = cues.find((c) => c.id === firedId)
-    const fadePrevious =
-      status === 'playing' && previous?.fadeOutSeconds
-        ? previous.fadeOutSeconds
-        : QUICK_FADE_SECONDS
     void engine.go(standby.trackId, {
       from: standby.startSeconds,
       volume: standby.volume,
-      fadePreviousSeconds: fadePrevious,
       loop: standby.loop
     })
     setFiredId(standby.id)
@@ -154,7 +152,7 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
     if (anchor) setScrollRequest({ anchor, key: Date.now() })
     setLocked(true)
     setTimeout(() => setLocked(false), GO_LOCKOUT_MS)
-  }, [started, standby, cues, firedId, status, engine, setStandby])
+  }, [started, standby, cues, engine, setStandby])
 
   const togglePause = useCallback(() => {
     if (status === 'playing') engine.pause()
@@ -256,13 +254,16 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
           className="go-button"
           tabIndex={-1}
           onMouseDown={(e) => e.preventDefault()}
-          disabled={!started || !standby || locked}
+          disabled={!started || !standby || locked || !canGo(status)}
           onClick={go}
         >
           <span className="go-label">GO</span>
           <span className="go-cue">
             {standby ? `${standby.number} · ${standby.name}` : 'End of show'}
           </span>
+          {!canGo(status) && (
+            <span className="go-blocked">Cue playing · F fade or Esc stop to continue</span>
+          )}
         </button>
         {standby?.note && <p className="standby-note">{standby.note}</p>}
         <ol className="cue-list show-cues">
@@ -293,40 +294,30 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
       </aside>
 
       <footer className="show-bar">
-        <button
-          tabIndex={-1}
-          onMouseDown={(e) => e.preventDefault()}
+        <ShowButton
+          label={status === 'paused' ? 'Resume' : 'Pause'}
+          keyName="P"
           onClick={togglePause}
           disabled={status === 'stopped'}
         >
-          {status === 'paused' ? 'Resume (P)' : 'Pause (P)'}
-        </button>
-        <button
-          tabIndex={-1}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={fade}
-          disabled={status !== 'playing'}
-        >
-          Fade (F)
-        </button>
+          {status === 'paused' ? <PlayIcon size={26} /> : <PauseIcon size={26} />}
+        </ShowButton>
+        <ShowButton label="Fade" keyName="F" onClick={fade} disabled={status !== 'playing'}>
+          <FadeIcon size={26} />
+        </ShowButton>
         {snapshot.looping && (
-          <button
+          <ShowButton
+            label="Exit loop"
+            keyName="L"
             className="exit-loop"
-            tabIndex={-1}
-            onMouseDown={(e) => e.preventDefault()}
             onClick={() => engine.exitLoop()}
           >
-            Exit loop (L)
-          </button>
+            <ExitLoopIcon size={26} />
+          </ShowButton>
         )}
-        <button
-          tabIndex={-1}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={panic}
-          disabled={status === 'stopped'}
-        >
-          Stop (Esc)
-        </button>
+        <ShowButton label="Stop" keyName="Esc" onClick={panic} disabled={status === 'stopped'}>
+          <StopIcon size={26} />
+        </ShowButton>
         <div className="show-now">
           <span className="muted small">
             {fired && status !== 'stopped'
@@ -390,6 +381,34 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * Show transport button: icon with its key underneath. It never takes keyboard focus, so Space
+ * can only ever mean GO.
+ */
+function ShowButton(props: {
+  label: string
+  keyName: string
+  className?: string
+  disabled?: boolean
+  onClick(): void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <button
+      className={`show-button ${props.className ?? ''}`}
+      tabIndex={-1}
+      onMouseDown={(e) => e.preventDefault()}
+      title={`${props.label} (${props.keyName})`}
+      aria-label={`${props.label} (${props.keyName})`}
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      {props.children}
+      <kbd>{props.keyName}</kbd>
+    </button>
   )
 }
 
