@@ -1344,9 +1344,12 @@ button.small-button {
   border-color: var(--accent);
 }
 
-/* Cue markers: the padlock sits just left of the number circle. */
+/* Cue markers: the padlock sits on the upper-left of the rounded end, like the corner padlock
+   of notes and highlights. It overlaps the marker, so moving the pointer from the marker to the
+   padlock never crosses a gap that would end the hover. The anchor is the centre of the number
+   circle; the padlock (22px) is centred 12px up and left of it. */
 .marker-lock {
-  transform: translate(calc(-14px - 24px), -50%);
+  transform: translate(-23px, -23px);
 }
 
 .cue-marker:hover + .marker-lock,
