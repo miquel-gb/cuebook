@@ -81,7 +81,25 @@ export function SessionBar({ controller }: { controller: SessionController }): R
         </div>
         <div className="topbar-actions">
           {opened.state.mode === 'show' ? (
-            <OutputSelect />
+            <>
+              <label
+                className="checkbox follow-script"
+                title="After GO, scroll the script to the next cue. Off: the script stays where it is, so you can follow the song."
+              >
+                <input
+                  type="checkbox"
+                  tabIndex={-1}
+                  checked={opened.state.followScript}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    controller.updateState((s) => ({ ...s, followScript: on }))
+                    e.target.blur() // Keep Space for GO.
+                  }}
+                />
+                Follow script
+              </label>
+              <OutputSelect />
+            </>
           ) : (
             <EditActions
               controller={controller}

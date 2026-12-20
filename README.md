@@ -17,8 +17,9 @@ Small productions often run their tracks from a media player or a generic playli
 counting songs, scrubbing for the right start point, and hoping nobody presses play twice.
 Cuebook keeps the cue list and the script in one place:
 
-- **The script is the cue sheet.** Cues are pinned to the exact spot in the PDF, and Show mode
-  scrolls the script to the cue on standby.
+- **The script is the cue sheet.** Cues are pinned to the exact spot in the PDF. In Show mode
+  the script stays put after GO so you can follow the song, or, with **Follow script** on,
+  scrolls to the next cue.
 - **One button, no surprises.** GO plays the standby cue and arms the next one. Nothing plays
   by accident.
 - **Built for live use.** It works offline, keeps the screen awake, saves every edit as it

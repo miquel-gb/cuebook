@@ -161,6 +161,16 @@ select:focus-visible {
   width: 260px;
 }
 
+.topbar-actions .follow-script input {
+  width: auto;
+}
+
+.follow-script {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .save-status {
   font-size: 12px;
   color: var(--text-muted);

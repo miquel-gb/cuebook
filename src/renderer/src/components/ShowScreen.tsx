@@ -38,6 +38,7 @@ const DEFAULT_FADE_SECONDS = 2.5
 export function ShowScreen({ controller }: { controller: SessionController }): React.JSX.Element {
   const { session, state } = controller.opened!
   const { updateState, flush } = controller
+  const followScript = state.followScript
   const { cues } = session
   useSessionTrackLoader(session.tracks)
   const { engine, snapshot } = useAudioEngine()
@@ -152,14 +153,15 @@ export function ShowScreen({ controller }: { controller: SessionController }): R
       loop: standby.loop
     })
     setFiredId(standby.id)
-    // Stand by the next cue and bring it into view so the operator can read ahead.
+    // Stand by the next cue. The script stays put so the operator can follow the song, unless
+    // "Follow script" is on: then the next cue is brought into view to read ahead.
     const nextId = standbyAfter(cues, standby.id)
     setStandby(nextId, false)
     const anchor = cues.find((c) => c.id === nextId)?.anchor ?? standby.anchor
-    if (anchor) setScrollRequest({ anchor, key: Date.now() })
+    if (followScript && anchor) setScrollRequest({ anchor, key: Date.now() })
     setLocked(true)
     setTimeout(() => setLocked(false), GO_LOCKOUT_MS)
-  }, [started, standby, cues, engine, setStandby])
+  }, [started, standby, cues, engine, setStandby, followScript])
 
   const togglePause = useCallback(() => {
     if (status === 'playing') engine.pause()

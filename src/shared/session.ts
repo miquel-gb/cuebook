@@ -165,7 +165,9 @@ export const StateSchema = z.object({
   page: z.number().int().min(1),
   zoom: z.number().positive(),
   /** Reopen in the same mode after a crash (always paused, nothing fired). */
-  mode: z.enum(['edit', 'show']).default('edit')
+  mode: z.enum(['edit', 'show']).default('edit'),
+  /** Show mode: after GO, scroll the script to the next cue. Off, so the operator can follow the song. */
+  followScript: z.boolean().default(false)
 })
 
 export type PdfRef = z.infer<typeof PdfRefSchema>
@@ -181,7 +183,13 @@ export type SessionState = z.infer<typeof StateSchema>
 
 export type Mode = SessionState['mode']
 
-export const DEFAULT_STATE: SessionState = { lastCueId: null, page: 1, zoom: 1, mode: 'edit' }
+export const DEFAULT_STATE: SessionState = {
+  lastCueId: null,
+  page: 1,
+  zoom: 1,
+  mode: 'edit',
+  followScript: false
+}
 
 export function emptySession(id: string, name: string): Session {
   return {

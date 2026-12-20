@@ -87,7 +87,7 @@ Pulsa **Show** en la barra superior. En este modo no se puede editar nada, y sie
 
 ![Comprobación previa con el mensaje Everything is ready](images/show-preflight.png)
 
-**Lanzar cues.** El botón GO, en ámbar, muestra el cue preparado y su nota. Al pulsar GO, ese cue suena (en verde en la lista) y el siguiente queda preparado sin lanzarse; el libreto se desplaza hasta él. Abajo se ven la forma de onda, el medidor de nivel (L/R) y el tiempo restante en grande.
+**Lanzar cues.** El botón GO, en ámbar, muestra el cue preparado y su nota. Al pulsar GO, ese cue suena (en verde en la lista) y el siguiente queda preparado sin lanzarse. El libreto no se mueve, para que puedas seguir la canción y bajar tú mismo; si marcas **Follow script** (arriba a la derecha, solo en Show, desmarcada por defecto), tras cada GO el libreto se desplaza hasta el siguiente cue. La opción se recuerda en cada sesión. Abajo se ven la forma de onda, el medidor de nivel (L/R) y el tiempo restante en grande.
 
 ![Show con el cue 1 sonando y el cue 2 preparado en el botón GO](images/show-playing.png)
 
